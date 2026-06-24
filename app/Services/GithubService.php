@@ -13,7 +13,7 @@ class GithubService
         $this->url = config('services.github.url');
     }
 
-    public function getUserInfo($username)
+    public function getUserInfo(string $username)
     {
         $response = $this->fetch()->get("users/{$username}");
 
@@ -26,7 +26,7 @@ class GithubService
         return $response->json();
     }
 
-    public function getUserReposInfo($username)
+    public function getUserReposInfo(string $username)
     {
         $response = $this->fetch()->get("users/{$username}/repos");
 
