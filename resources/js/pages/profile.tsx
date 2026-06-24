@@ -23,6 +23,10 @@ const languageColors: Record<string, string> = {
     Kotlin:     "bg-violet-500 text-white",
 };
 
+function getUserRepoURL(username: string, reponame: string) {
+    return `/users/${username}/${reponame}`;
+}
+
 const getLangColor = (lang: string) =>
     languageColors[lang] ?? "bg-gray-500 text-white";
 
@@ -31,7 +35,7 @@ export default function Profile() {
     const { props } = usePage<PageProps>();
     const user = props.user;
     const repos = props.user.repos;
-    const classCompany = user.company ? 'text-zinc-400' : 'text-gray-400';
+    const classCompany = user?.company ? 'text-zinc-400' : 'text-gray-400';
     return (
         <>
             <Head title="GitHub Profile" />
@@ -41,7 +45,7 @@ export default function Profile() {
                     <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-3.5  shrink min-w-0">
                         <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatar_url} alt="Github avatar url"/>
 
-                        <div className="flex flex-col items-center justify-center pr-6 text-white p-2 uppercase tracking-wide border-b border-zinc-800">
+                        <div className="flex flex-col items-center justify-center pr-6 text-white p-4 uppercase tracking-wide border-b border-zinc-800">
                             <span className="text-sm">{ user.name ?? user.login }</span>
                             <span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
 
@@ -74,21 +78,31 @@ export default function Profile() {
 
                                         {/* Repo name */}
                                         <div className="flex items-center justify-between p-2 gap-3">
-                                            <a href={repo.html_url} title={repo.name} className="min-w-0">
+                                            <a href={getUserRepoURL(user.login, repo.name)} title={repo.name} className="min-w-0">
                                                 <span className="text-white hover:underline font-medium truncate block max-w-full">
                                                     {repo.name}
                                                 </span>
                                             </a>
 
                                             <div className="flex items-center gap-1 text-white">
-                                                <span className="leading-none">{repo.stargazers_count}</span>
+                                                <span className="leading-none">{repo.stargazerCount}</span>
                                                 <CiStar className="text-yellow-400" />
                                             </div>
                                         </div>
 
-                                        {repo.language ? (
-                                            <span className={`p-1 font-medium ${getLangColor(repo.language)}`}>
-                                                {repo.language}
+                                        {repo.description ? (
+                                            <div className="text-[10px] text-white p-2 truncate" title={repo.description}>
+                                                {repo.description}
+                                            </div>
+                                        ) : (
+                                            <div className='text-[10px] text-white p-2 text-center'>
+                                                Sem descrição
+                                            </div>
+                                        )}
+
+                                        {repo.primaryLanguage ? (
+                                            <span className={`p-1 font-medium ${getLangColor(repo.primaryLanguage.name)}`}>
+                                                {repo.primaryLanguage.name}
                                             </span>
                                         ) : (
                                             <span />

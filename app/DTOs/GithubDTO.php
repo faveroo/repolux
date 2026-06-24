@@ -17,7 +17,7 @@ class GithubDTO extends Data
         public int $followers,
         public int $following,
         public string $public_repos,
-        /** @var DataCollection<RepositoryDTO> */
+        /** @var DataCollection<RepositoriesDTO> */
         public DataCollection $repos,
     ) {}
 }

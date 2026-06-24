@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\DTOs\RepositoryDTO;
+use App\DTOs\RepositoriesDTO;
 use App\DTOs\GithubDTO;
 use App\Http\Requests\SearchRequest;
 use App\Services\GithubService;
@@ -22,13 +23,23 @@ class SearchController extends Controller
         GithubService $githubService
     ) {
         $userInfo = $githubService->getUserInfo($username);
-        $userReposInfo = $githubService->getUserReposInfo($username);
-        $repos = Arr::take(Arr::sortDesc($userReposInfo, function($repo) {
-            return $repo['stargazers_count'];
-        }), 5);
+        $userRepositories = $githubService->getTopRepositories($username);
 
         return inertia('profile', [
-            'user' => GithubDTO::from([...$userInfo, 'repos' => RepositoryDTO::collect($repos)]),
+            'user' => GithubDTO::from([...$userInfo, 'repos' => RepositoriesDTO::collect($userRepositories)]),
+        ]);
+    }
+
+    public function repository(
+        string $username,
+        string $repo,
+        GithubService $githubService
+    ) {
+        $repoPath = "{$username}/{$repo}";
+        $repoInfo = $githubService->getRepoInfo($repoPath);
+        
+        return inertia('repository', [
+            'repo' => RepositoryDTO::from($repoInfo, ['total_count' => $githubService->getCommitCount($username, $repo)]),
         ]);
     }
 }

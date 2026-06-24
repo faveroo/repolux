@@ -26,15 +26,36 @@ export type PageProps = {
         public_repos: number,
         repos: Repos[],
         created_at?: string
-    }
+    },
+    repo?: RepositoryType
 }
 
 type Repos = {
     id: number,
     name: string,
-    html_url: string,
+    url: string,
     description: string,
-    fork: boolean,
-    language: string,
-    stargazers_count: number
+    primaryLanguage: {
+        name: string
+    },
+    stargazerCount: number
+}
+
+export type RepositoryType = {
+    id: number;
+    name: string;
+    full_name: string;
+    description: string | null;
+    language: string | null;
+    stargazers_count: number;
+    forks_count: number;
+    watchers_count: number;
+    open_issues_count: number;
+    html_url: string;
+    homepage: string | null;
+    default_branch: string;
+    total_count: number;
+    owner: {
+        login: string;
+    };
 }
