@@ -21,6 +21,9 @@ export type PageProps = {
         company?: string,
         location?: string,
         bio?: string,
+        followers: number,
+        following: number,
+        public_repos: number,
         repos: Repos[],
         created_at?: string
     }

@@ -14,6 +14,9 @@ class GithubDTO extends Data
         public ?string $location,
         public ?string $bio,
         public string $created_at,
+        public int $followers,
+        public int $following,
+        public string $public_repos,
         /** @var DataCollection<RepositoryDTO> */
         public DataCollection $repos,
     ) {}
