@@ -56,9 +56,9 @@ export default function Profile() {
                                     <div key={repo.id} className="flex flex-col justify-between w-48 text-xs m-1rounded border border-gray-700 gap-2">
 
                                         {/* Repo name */}
-                                        <div className="flex items-center justify-between p-2">
-                                            <a href={repo.html_url}>
-                                                <span className="text-white hover:underline font-medium">
+                                        <div className="flex items-center justify-between p-2 gap-3">
+                                            <a href={repo.html_url} title={repo.name} className="min-w-0">
+                                                <span className="text-white hover:underline font-medium truncate block max-w-full">
                                                     {repo.name}
                                                 </span>
                                             </a>
