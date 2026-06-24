@@ -1,10 +1,31 @@
 import { Head, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import type { PageProps } from '@/types';
+import { CiStar } from "react-icons/ci";
 
+const languageColors: Record<string, string> = {
+    JavaScript: "bg-yellow-400 text-black",
+    TypeScript: "bg-blue-500 text-white",
+    Python:     "bg-blue-700 text-white",
+    PHP:        "bg-indigo-400 text-white",
+    Java:       "bg-red-500 text-white",
+    "C#":       "bg-green-600 text-white",
+    "C++":      "bg-pink-500 text-white",
+    Ruby:       "bg-red-600 text-white",
+    Go:         "bg-cyan-400 text-black",
+    Rust:       "bg-orange-600 text-white",
+    HTML:       "bg-orange-500 text-white",
+    CSS:        "bg-purple-500 text-white",
+    Dart:       "bg-sky-400 text-black",
+    Swift:      "bg-orange-400 text-white",
+    Kotlin:     "bg-violet-500 text-white",
+};
 
+const getLangColor = (lang: string) =>
+    languageColors[lang] ?? "bg-gray-500 text-white";
 
 export default function Profile() {
+
     const { props } = usePage<PageProps>();
     const user = props.user;
     const repos = props.user.repos;
@@ -14,7 +35,7 @@ export default function Profile() {
             <Head title="GitHub Profile" />
             <div className="min-h-screen bg-[#FDFDFC] p-6 text-[#1b1b18] lg:p-8 dark:bg-[#0a0a0a]">
                 <div className="flex opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <div className="flex flex-col p-3 border border-gray-800">
+                    <div className="flex flex-col p-3 border-r">
                         <img className="rounded-full" src={user.avatar_url} alt="Github avatar url"/>
 
                         <div className="flex flex-col items-center justify-center text-white p-3 uppercase tracking-wide">
@@ -22,7 +43,7 @@ export default function Profile() {
                             <span className={cn('text-sm font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
                         </div>
                     </div>
-                    <div className="border w-full border-green-400 p-5">
+                    <div className="w-full pl-3">
                         {repos.length === 0 ? (
                             <div className="flex items-center justify-center h-full">
                                 <p className="text-3xl text-gray-400 text-center">Usuário sem repositórios</p>
@@ -30,13 +51,35 @@ export default function Profile() {
                         ) : (
                             <>
                                 <span className="text-2xl text-white tracking-widest underline underline-offset-5">Repositories</span>
+                                <div className="flex flex-wrap w-auto gap-2 mt-5">
                                 {repos.map((repo) => (
-                                    <div className="container text-xs m-1 p-1 rounded border">
-                                        <a href={repo.html_url}>
-                                            <span className='text-white'>{ repo.name }</span>
-                                        </a>
+                                    <div key={repo.id} className="flex flex-col justify-between w-48 text-xs m-1rounded border border-gray-700 gap-2">
+
+                                        {/* Repo name */}
+                                        <div className="flex items-center justify-between p-2">
+                                            <a href={repo.html_url}>
+                                                <span className="text-white hover:underline font-medium">
+                                                    {repo.name}
+                                                </span>
+                                            </a>
+
+                                            <div className="flex items-center gap-1 text-white">
+                                                <span className="leading-none">{repo.stargazers_count}</span>
+                                                <CiStar className="text-yellow-400" />
+                                            </div>
+                                        </div>
+
+                                        {repo.language ? (
+                                            <span className={`p-1 font-medium ${getLangColor(repo.language)}`}>
+                                                {repo.language}
+                                            </span>
+                                        ) : (
+                                            <span />
+                                        )}
+
                                     </div>
                                 ))}
+                            </div>
                             </>
                         )}
                     </div>
