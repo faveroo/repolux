@@ -29,19 +29,32 @@ export default function Profile() {
     const { props } = usePage<PageProps>();
     const user = props.user;
     const repos = props.user.repos;
-    const classCompany = user.company ? '' : 'text-gray-400';
+    const classCompany = user.company ? 'text-zinc-400' : 'text-gray-400';
     return (
         <>
             <Head title="GitHub Profile" />
             <div className="min-h-screen bg-[#FDFDFC] p-6 text-[#1b1b18] lg:p-8 dark:bg-[#0a0a0a]">
-                <div className="flex opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <div className="flex flex-col p-3 border-r">
-                        <img className="rounded-full" src={user.avatar_url} alt="Github avatar url"/>
+                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-3 lg:grow starting:opacity-0">
+                    <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-5 shrink min-w-0">
+                        <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatar_url} alt="Github avatar url"/>
 
                         <div className="flex flex-col items-center justify-center text-white p-3 uppercase tracking-wide">
                             <span className="text-sm">{ user.name ?? user.login }</span>
-                            <span className={cn('text-sm font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
+                            <span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
+
+                            <div className="grid grid-cols-12 text-white text-xs lowercase gap-5 mt-5">
+                                <div className="col-span-6 flex flex-col text-center gap-1">
+                                    <span>{user.followers}</span>
+                                    <span className=''>followers</span>
+                                </div>
+                                <div className="col-span-6 flex flex-col text-center gap-1">
+                                    <span>{user.following }</span>
+                                    <span className=''>following</span>
+                                </div>
+                            </div>
                         </div>
+
+                        
                     </div>
                     <div className="w-full pl-3">
                         {repos.length === 0 ? (
