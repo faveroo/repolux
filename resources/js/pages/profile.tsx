@@ -2,6 +2,8 @@ import { Head, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import type { PageProps } from '@/types';
 import { CiStar } from "react-icons/ci";
+import { FaArrowLeft } from "react-icons/fa";
+import { Link } from '@inertiajs/react';
 
 const languageColors: Record<string, string> = {
     JavaScript: "bg-yellow-400 text-black",
@@ -33,12 +35,13 @@ export default function Profile() {
     return (
         <>
             <Head title="GitHub Profile" />
-            <div className="min-h-screen bg-[#FDFDFC] p-6 text-[#1b1b18] lg:p-8 dark:bg-[#0a0a0a]">
-                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-3 lg:grow starting:opacity-0">
-                    <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-5 shrink min-w-0">
+            <div className="min-h-screen bg-[#FDFDFC] p-3 text-[#1b1b18] lg:p-5 dark:bg-[#0a0a0a]">
+                <div className="text-white"><Link href="/" className='flex gap-2 items-center'><FaArrowLeft /> Back </Link></div>
+                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-1 lg:grow starting:opacity-0">
+                    <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-3.5  shrink min-w-0">
                         <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatar_url} alt="Github avatar url"/>
 
-                        <div className="flex flex-col items-center justify-center text-white p-3 uppercase tracking-wide">
+                        <div className="flex flex-col items-center justify-center pr-6 text-white p-2 uppercase tracking-wide border-b border-zinc-800">
                             <span className="text-sm">{ user.name ?? user.login }</span>
                             <span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
 
@@ -54,6 +57,7 @@ export default function Profile() {
                             </div>
                         </div>
 
+                        <div className="border"></div>
                         
                     </div>
                     <div className="w-full pl-3">
