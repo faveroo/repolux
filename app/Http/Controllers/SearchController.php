@@ -23,7 +23,9 @@ class SearchController extends Controller
     ) {
         $userInfo = $githubService->getUserInfo($username);
         $userReposInfo = $githubService->getUserReposInfo($username);
-        $repos = Arr::take(Arr::shuffle($userReposInfo), 5);
+        $repos = Arr::take(Arr::sortDesc($userReposInfo, function($repo) {
+            return $repo['stargazers_count'];
+        }), 5);
 
         return inertia('profile', [
             'user' => GithubDTO::from([...$userInfo, 'repos' => RepositoryDTO::collect($repos)]),
