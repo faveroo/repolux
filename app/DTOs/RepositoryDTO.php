@@ -6,6 +6,14 @@ use Spatie\LaravelData\Data;
 
 class RepositoryDTO extends Data
 {
+    /**
+     * Summary of __construct
+     *
+     * @param  string|null  $description
+     * @param  array<string, int>  $languages
+     * @param  string|null  $homepage
+     * @param  array<string, mixed>  $owner
+     */
     public function __construct(
         public int $id,
         public string $name,

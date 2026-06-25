@@ -4,6 +4,7 @@ namespace App\DTOs;
 
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
+
 class GithubDTO extends Data
 {
     public function __construct(
@@ -17,7 +18,7 @@ class GithubDTO extends Data
         public int $followers,
         public int $following,
         public string $public_repos,
-        /** @var DataCollection<RepositoriesDTO> */
+        /** @var DataCollection<int, RepositoriesDTO> */
         public DataCollection $repos,
     ) {}
 }

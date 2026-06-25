@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTOs\GithubDTO;
 use App\DTOs\RepositoriesDTO;
 use App\DTOs\RepositoryDTO;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -13,10 +14,16 @@ class GithubService
 {
     public string $url;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->url = config('services.github.url');
     }
 
+    /**
+     * Summary of getProfile
+     * @param string $username
+     * @return array<string, mixed>
+     */
     public function getProfile(string $username): array
     {
         return Cache::remember(
@@ -28,45 +35,51 @@ class GithubService
 
                 return GithubDTO::from([
                     ...$userinfo,
-                    'repos' => RepositoriesDTO::collect($userRepositories)
+                    'repos' => RepositoriesDTO::collect($userRepositories),
                 ])->toArray();
-            }   
+            }
         );
     }
 
+    /**
+     * Summary of getRepository
+     * @param string $username
+     * @param string $repository
+     * @return array<string, mixed>
+     */
     public function getRepository(string $username, string $repository): array
     {
         return Cache::remember(
             "github:user:{$username}:{$repository}",
             now()->addMinutes(5),
-            function() use ($username, $repository) {
+            function () use ($username, $repository) {
                 $repositoryInfo = $this->getRepoInfo("{$username}/{$repository}");
                 $repositoryLanguages = $this->getRepoLanguages("{$username}/{$repository}");
 
                 return RepositoryDTO::from([
                     ...$repositoryInfo,
                     'languages' => $repositoryLanguages,
-                    'total_count' => $this->getCommitCount($username, $repository)
-                    ]
+                    'total_count' => $this->getCommitCount($username, $repository),
+                ]
                 )->toArray();
             }
         );
     }
 
-    private function getUserInfo(string $username)
+    private function getUserInfo(string $username): mixed
     {
         $response = $this->fetch()->get("users/{$username}");
 
-        if($response->status() === 404) {
+        if ($response->status() === 404) {
             throw ValidationException::withMessages([
-                'username' => 'Usuário não encontrado'
+                'username' => 'Usuário não encontrado',
             ]);
         }
 
         return $response->json();
     }
 
-    private function getTopRepositories(string $username)
+    private function getTopRepositories(string $username): mixed
     {
         $query = <<<'GRAPHQL'
             query($login: String!) {
@@ -109,42 +122,43 @@ class GithubService
         );
     }
 
-    private function getRepoInfo(string $repoPath)
+    private function getRepoInfo(string $repoPath): mixed
     {
         $response = $this->fetch()->get("/repos/{$repoPath}");
 
-        if($response->status() === 404) {
+        if ($response->status() === 404) {
             throw ValidationException::withMessages([
-                'username' => 'Erro ao procurar repositório'
+                'username' => 'Erro ao procurar repositório',
             ]);
         }
 
         return $response->json();
     }
 
-    private function getRepoLanguages(string $repoPath)
+    private function getRepoLanguages(string $repoPath): mixed
     {
         $response = $this->fetch()->get("/repos/{$repoPath}/languages");
 
-        if($response->status() === 404) {
+        if ($response->status() === 404) {
             throw ValidationException::withMessages([
-                'username' => 'Erro ao procurar linguagens'
+                'username' => 'Erro ao procurar linguagens',
             ]);
         }
 
         return $response->json();
     }
 
-    private function fetch()
+    private function fetch(): PendingRequest
     {
         logger('------------------ Calling github api. ------------------');
+
         return Http::baseUrl($this->url)
             ->withToken(
                 config('services.github.token')
             )->acceptJson();
     }
 
-    public function getCommitCount(string $owner, string $name)
+    public function getCommitCount(string $owner, string $name): mixed
     {
         $query = <<<'GRAPHQL'
         query($owner: String!, $repo: String!) {

@@ -23,14 +23,14 @@ class SearchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => 'required|string'
+            'username' => 'required|string',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'username.required' => 'O nome do usuário é obrigatório'
+            'username.required' => 'O nome do usuário é obrigatório',
         ];
     }
 }

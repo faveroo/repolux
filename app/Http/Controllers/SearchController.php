@@ -2,27 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\DTOs\RepositoryDTO;
-use App\DTOs\RepositoriesDTO;
-use App\DTOs\GithubDTO;
 use App\Http\Requests\SearchRequest;
 use App\Services\GithubService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Response;
 
 class SearchController extends Controller
 {
-    public function search(SearchRequest $request)
+    public function search(SearchRequest $request): RedirectResponse
     {
         return redirect()->route('user.profile', [
-            'username' => $request->username
+            'username' => $request->username,
         ]);
     }
 
     public function profile(
         string $username,
         GithubService $githubService
-    ) {
+    ): Response {
         return inertia('profile', [
             'user' => $githubService->getProfile($username),
         ]);
@@ -32,7 +29,7 @@ class SearchController extends Controller
         string $username,
         string $repo,
         GithubService $githubService
-    ) {
+    ): Response {
         return inertia('repository', [
             'repo' => $githubService->getRepository($username, $repo),
         ]);
