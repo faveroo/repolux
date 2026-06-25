@@ -1,36 +1,16 @@
 import { Head, usePage } from '@inertiajs/react';
 import { cn, truncateNumber } from '@/lib/utils';
+import { getLangColor } from '@/lib/colors';
 import type { PageProps } from '@/types';
 import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
 import { Link } from '@inertiajs/react';
 
-const languageColors: Record<string, string> = {
-    JavaScript: "bg-yellow-400 text-black",
-    TypeScript: "bg-blue-500 text-white",
-    Python:     "bg-blue-700 text-white",
-    PHP:        "bg-indigo-400 text-white",
-    Java:       "bg-red-500 text-white",
-    "C#":       "bg-green-600 text-white",
-    "C++":      "bg-pink-500 text-white",
-    Ruby:       "bg-red-600 text-white",
-    Go:         "bg-cyan-400 text-black",
-    Rust:       "bg-orange-600 text-white",
-    HTML:       "bg-orange-500 text-white",
-    CSS:        "bg-purple-500 text-white",
-    Dart:       "bg-sky-400 text-black",
-    Swift:      "bg-orange-400 text-white",
-    Kotlin:     "bg-violet-500 text-white",
-};
-
-const getLangColor = (lang: string) =>
-    languageColors[lang] ?? "bg-gray-500 text-white";
-
 export default function Repository() {
 
     const { props } = usePage<PageProps>();
     const repo = props.repo;
-
+    console.log(getLangColor('PHP'));
     if (!repo) {
         return (
             <div className="min-h-screen bg-[#FDFDFC] p-3 text-white lg:p-5 dark:bg-[#0a0a0a] flex items-center justify-center">
@@ -85,12 +65,17 @@ export default function Repository() {
                         </div>
 
                         <div className="flex flex-wrap gap-3 mt-8 pt-6 border-t border-zinc-800">
-                            {repo.language && (
-                                <span className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(repo.language)}`}>
-                                    {repo.language}
-                                </span>
+                            {Object.entries(repo.languages) && (
+                                <>
+                                    {Object.entries(repo.languages).map(([language, percentage]) => (
+                                        <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
+                                            {language}
+                                        </span>
+                                    ))}
+                                </>
                             )}
-                            <span className="px-3 py-1 text-sm font-medium rounded bg-zinc-800 text-gray-300">
+
+                            <span className="ml-auto px-3 py-1 text-sm font-medium rounded bg-zinc-800 text-gray-300">
                                 Default branch: {repo.default_branch}
                             </span>
                         </div>
