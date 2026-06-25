@@ -62,23 +62,30 @@ export default function Repository() {
                                     No description provided.
                                 </p>
                             )}
+
+                            <div className="mt-4 text-sm text-gray-400 flex gap-6">
+                                <span>
+                                    Default: <strong>{repo.default_branch}</strong>
+                                </span>
+
+                                <span>
+                                    Latest activity: <strong>{repo.latest_branch}</strong>
+                                </span>
+                            </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-3 mt-8 pt-6 border-t border-zinc-800">
+                        <div className="flex gap-3 mt-8 pt-6 border-t border-zinc-800">
                             {Object.entries(repo.languages) && (
                                 <>
                                     {Object.entries(repo.languages).map(([language, percentage]) => (
                                         <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
-                                            {language} - {percentage}%
+                                            {language} · {percentage}%
                                         </span>
                                     ))}
                                 </>
                             )}
-
-                            <span className="ml-auto px-3 py-1 text-sm font-medium rounded bg-zinc-800 text-gray-300">
-                                Default branch: {repo.default_branch}
-                            </span>
                         </div>
+
 
                         <div className="mt-8 flex gap-4">
                             <a

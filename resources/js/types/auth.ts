@@ -55,6 +55,7 @@ export type RepositoryType = {
     homepage: string | null;
     default_branch: string;
     total_count: number;
+    latest_branch: string;
     owner: {
         login: string;
     };

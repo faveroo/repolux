@@ -14,7 +14,7 @@ class GithubService
 {
     public string $url;
 
-    public function __construct()
+    public function __construct(public APICountsService $APICountsService)
     {
         $this->url = config('services.github.url');
     }
@@ -51,7 +51,7 @@ class GithubService
     {
         return Cache::remember(
             "github:user:{$username}:{$repository}",
-            now()->addMinutes(5),
+            now()->addMinutes(20),
             function () use ($username, $repository) {
                 $repositoryInfo = $this->getRepoInfo("{$username}/{$repository}");
                 $languages = collect(
@@ -70,6 +70,7 @@ class GithubService
                     ...$repositoryInfo,
                     'languages' => $repositoryLanguages,
                     'total_count' => $this->getCommitCount($username, $repository),
+                    'latest_branch' => $this->getLatestUpdatedBranch($username, $repository)
                 ]
                 )->toArray();
             }
@@ -157,18 +158,8 @@ class GithubService
 
         return $response->json();
     }
-
-    private function fetch(): PendingRequest
-    {
-        logger('------------------ Calling github api. ------------------');
-
-        return Http::baseUrl($this->url)
-            ->withToken(
-                config('services.github.token')
-            )->acceptJson();
-    }
-
-    public function getCommitCount(string $owner, string $name): mixed
+    
+    private function getCommitCount(string $owner, string $name): mixed
     {
         $query = <<<'GRAPHQL'
         query($owner: String!, $repo: String!) {
@@ -202,4 +193,60 @@ class GithubService
             0
         );
     }
+    
+    public function getLatestUpdatedBranch(string $owner, string $name): ?string
+    {
+        $query = <<<'GRAPHQL'
+        query($owner: String!, $repo: String!) {
+            repository(owner: $owner, name: $repo) {
+                refs(
+                    refPrefix: "refs/heads/"
+                    first: 100
+                    orderBy: {
+                        field: TAG_COMMIT_DATE
+                        direction: DESC
+                    }
+                ) {
+                    nodes {
+                        name
+                        target {
+                            ...on Commit {
+                                committedDate
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        GRAPHQL;
+
+        $response = $this->fetch()
+            ->post('/graphql', [
+                'query' => $query,
+                'variables' => [
+                    'owner' => $owner,
+                    'repo' => $name
+                ]
+            ])->throw();
+
+        $latest = collect(
+            data_get($response, 'data.repository.refs.nodes', [])
+        )->sortByDesc(
+            fn ($branch) => data_get($branch, 'target.comittedDate')
+        )->value('name');
+
+        return $latest;
+    }
+
+    private function fetch(): PendingRequest
+    {
+        logger('------------------ Calling github api. ------------------');
+        $this->APICountsService->count('github_api_calls:' . now()->format('Y-m-d-H'));
+
+        return Http::baseUrl($this->url)
+            ->withToken(
+                config('services.github.token')
+            )->acceptJson();
+    }
+
 }

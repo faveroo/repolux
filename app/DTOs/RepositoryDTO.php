@@ -13,6 +13,7 @@ class RepositoryDTO extends Data
      * @param  array<string, int>  $languages
      * @param  string|null  $homepage
      * @param  array<string, mixed>  $owner
+     * @param string|null $latest_branch
      */
     public function __construct(
         public int $id,
@@ -28,6 +29,7 @@ class RepositoryDTO extends Data
         public ?string $homepage,
         public string $default_branch,
         public array $owner,
-        public int $total_count
+        public int $total_count,
+        public ?string $latest_branch,
     ) {}
 }
