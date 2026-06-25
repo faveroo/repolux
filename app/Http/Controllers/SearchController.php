@@ -8,6 +8,7 @@ use App\DTOs\GithubDTO;
 use App\Http\Requests\SearchRequest;
 use App\Services\GithubService;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class SearchController extends Controller
 {
@@ -22,11 +23,8 @@ class SearchController extends Controller
         string $username,
         GithubService $githubService
     ) {
-        $userInfo = $githubService->getUserInfo($username);
-        $userRepositories = $githubService->getTopRepositories($username);
-
         return inertia('profile', [
-            'user' => GithubDTO::from([...$userInfo, 'repos' => RepositoriesDTO::collect($userRepositories)]),
+            'user' => $githubService->getProfile($username),
         ]);
     }
 
@@ -35,11 +33,8 @@ class SearchController extends Controller
         string $repo,
         GithubService $githubService
     ) {
-        $repoPath = "{$username}/{$repo}";
-        $repoInfo = $githubService->getRepoInfo($repoPath);
-        
         return inertia('repository', [
-            'repo' => RepositoryDTO::from($repoInfo, ['total_count' => $githubService->getCommitCount($username, $repo)]),
+            'repo' => $githubService->getRepository($username, $repo),
         ]);
     }
 }
