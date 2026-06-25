@@ -46,7 +46,7 @@ export type RepositoryType = {
     name: string;
     full_name: string;
     description: string | null;
-    language: string | null;
+    languages: Record<string, number>;
     stargazers_count: number;
     forks_count: number;
     watchers_count: number;
