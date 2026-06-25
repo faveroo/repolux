@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 
 class APICountsService
 {
-    public function count($key): void
+    public function count(string $key): void
     {
         Cache::add($key, 0, now()->endOfHour());
         Cache::increment($key);

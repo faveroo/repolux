@@ -146,7 +146,12 @@ class GithubService
         return $response->json();
     }
 
-    private function getRepoLanguages(string $repoPath): mixed
+    /**
+     * Summary of getRepoLanguages
+     * @param string $repoPath
+     * @return array<string, int>
+     */
+    private function getRepoLanguages(string $repoPath): array
     {
         $response = $this->fetch()->get("/repos/{$repoPath}/languages");
 
@@ -229,8 +234,11 @@ class GithubService
                 ]
             ])->throw();
 
+        /** @var array<int, array{name: string, target: array{committedDate: string}}> $nodes */
+        $nodes = data_get($response, 'data.repository.refs.nodes', []);
+
         $latest = collect(
-            data_get($response, 'data.repository.refs.nodes', [])
+            $nodes
         )->sortByDesc(
             fn ($branch) => data_get($branch, 'target.comittedDate')
         )->value('name');
