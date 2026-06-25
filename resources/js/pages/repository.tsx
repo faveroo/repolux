@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { cn } from '@/lib/utils';
+import { cn, truncateNumber } from '@/lib/utils';
 import type { PageProps } from '@/types';
 import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
@@ -48,8 +48,8 @@ export default function Repository() {
                         <FaArrowLeft /> Back to Profile
                     </Link>
                 </div>
-                <div className="flex flex-col opacity-100 transition-opacity duration-750 gap-1 lg:grow starting:opacity-0 max-w-4xl mx-auto">
-                    <div className="flex flex-col border border-zinc-800 rounded p-6 bg-zinc-900/50">
+                <div className="flex flex-col opacity-100 transition-opacity duration-750 gap-1 lg:grow starting:opacity-0 max-w-6xl mx-auto">
+                    <div className="flex flex-col border border-zinc-800 rounded p-3">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
                             <h1 className="text-3xl text-white font-medium break-all">
                                 {repo.full_name}
@@ -57,24 +57,24 @@ export default function Repository() {
                             <div className="flex flex-wrap gap-4 text-white text-sm">
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
                                     <CiStar className="text-yellow-400 text-lg" />
-                                    <span>{repo.stargazers_count} stars</span>
+                                    <span>{truncateNumber(repo.stargazers_count)} stars</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{repo.forks_count} forks</span>
+                                    <span>{truncateNumber(repo.forks_count)} forks</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{repo.open_issues_count} issues</span>
+                                    <span>{truncateNumber(repo.open_issues_count)} issues</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{repo.total_count} commits</span>
+                                    <span>{truncateNumber(repo.total_count)} commits</span>
                                 </div>
                             </div>
                         </div>
 
                         <div className="mt-6">
-                            <h2 className="text-xl text-white mb-2">About</h2>
+                            <h2 className="text-2xl text-white mb-2 ">About</h2>
                             {repo.description ? (
-                                <p className="text-gray-300 text-lg leading-relaxed">
+                                <p className="text-gray-400 text-lg leading-relaxed">
                                     {repo.description}
                                 </p>
                             ) : (
@@ -96,19 +96,19 @@ export default function Repository() {
                         </div>
 
                         <div className="mt-8 flex gap-4">
-                            <a 
-                                href={repo.html_url} 
-                                target="_blank" 
-                                rel="noreferrer" 
+                            <a
+                                href={repo.html_url}
+                                target="_blank"
+                                rel="noreferrer"
                                 className="bg-white text-black px-4 py-2 rounded font-medium hover:bg-gray-200 transition-colors"
                             >
                                 View on GitHub
                             </a>
                             {repo.homepage && (
-                                <a 
-                                    href={repo.homepage} 
-                                    target="_blank" 
-                                    rel="noreferrer" 
+                                <a
+                                    href={repo.homepage}
+                                    target="_blank"
+                                    rel="noreferrer"
                                     className="border border-zinc-700 text-white px-4 py-2 rounded font-medium hover:bg-zinc-800 transition-colors"
                                 >
                                     Homepage

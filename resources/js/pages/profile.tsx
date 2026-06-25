@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { cn } from '@/lib/utils';
+import { cn, truncateNumber } from '@/lib/utils';
 import type { PageProps } from '@/types';
 import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
@@ -51,18 +51,18 @@ export default function Profile() {
 
                             <div className="grid grid-cols-12 text-white text-xs lowercase gap-5 mt-5">
                                 <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{user.followers}</span>
+                                    <span>{truncateNumber(user.followers)}</span>
                                     <span className=''>followers</span>
                                 </div>
                                 <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{user.following }</span>
+                                    <span>{truncateNumber(user.following)}</span>
                                     <span className=''>following</span>
                                 </div>
                             </div>
                         </div>
 
                         <div className="border"></div>
-                        
+
                     </div>
                     <div className="w-full pl-3">
                         {repos.length === 0 ? (
@@ -85,7 +85,7 @@ export default function Profile() {
                                             </a>
 
                                             <div className="flex items-center gap-1 text-white">
-                                                <span className="leading-none">{repo.stargazerCount}</span>
+                                                <span className="leading-none">{truncateNumber(repo.stargazerCount)}</span>
                                                 <CiStar className="text-yellow-400" />
                                             </div>
                                         </div>
