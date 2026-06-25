@@ -11,7 +11,7 @@ class RepositoryDTO extends Data
         public string $name,
         public string $full_name,
         public ?string $description,
-        public ?string $language,
+        public array $languages,
         public int $stargazers_count,
         public int $forks_count,
         public int $watchers_count,
