@@ -2,13 +2,14 @@ import { Head } from '@inertiajs/react';
 import { useForm } from '@inertiajs/react';
 
 export default function Main() {
-    const { data, setData, post, processing, reset, errors, hasErrors, clearErrors } = useForm({
+    const { data, setData, post, errors, } = useForm({
         username: ''
     });
     function handleSubmit(e: React.SubmitEvent) {
         e.preventDefault();
         post('/search');
     }
+
     return (
         <>
             <Head title="Main" />

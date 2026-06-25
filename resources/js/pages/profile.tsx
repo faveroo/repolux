@@ -1,9 +1,9 @@
 import { Head, usePage } from '@inertiajs/react';
-import { cn, truncateNumber } from '@/lib/utils';
-import type { PageProps } from '@/types';
+import { Link } from '@inertiajs/react';
 import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
-import { Link } from '@inertiajs/react';
+import { cn, truncateNumber } from '@/lib/utils';
+import type { PageProps } from '@/types';
 
 const languageColors: Record<string, string> = {
     JavaScript: "bg-yellow-400 text-black",
@@ -36,6 +36,7 @@ export default function Profile() {
     const user = props.user;
     const repos = props.user.repos;
     const classCompany = user?.company ? 'text-zinc-400' : 'text-gray-400';
+
     return (
         <>
             <Head title="GitHub Profile" />

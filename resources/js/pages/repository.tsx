@@ -1,16 +1,16 @@
 import { Head, usePage } from '@inertiajs/react';
-import { cn, truncateNumber } from '@/lib/utils';
-import { getLangColor } from '@/lib/colors';
-import type { PageProps } from '@/types';
+import { Link } from '@inertiajs/react';
 import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
-import { Link } from '@inertiajs/react';
+import { getLangColor } from '@/lib/colors';
+import { truncateNumber } from '@/lib/utils';
+import type { PageProps } from '@/types';
 
 export default function Repository() {
 
     const { props } = usePage<PageProps>();
     const repo = props.repo;
-    console.log(getLangColor('PHP'));
+
     if (!repo) {
         return (
             <div className="min-h-screen bg-[#FDFDFC] p-3 text-white lg:p-5 dark:bg-[#0a0a0a] flex items-center justify-center">
@@ -69,7 +69,7 @@ export default function Repository() {
                                 <>
                                     {Object.entries(repo.languages).map(([language, percentage]) => (
                                         <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
-                                            {language}
+                                            {language} - {percentage/1000}%
                                         </span>
                                     ))}
                                 </>
