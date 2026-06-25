@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\DTOs\GithubDTO;
+use App\DTOs\RepositoriesDTO;
+use App\DTOs\RepositoryDTO;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
@@ -13,7 +17,43 @@ class GithubService
         $this->url = config('services.github.url');
     }
 
-    public function getUserInfo(string $username)
+    public function getProfile(string $username): array
+    {
+        return Cache::remember(
+            "github:user:{$username}",
+            now()->addMinutes(30),
+            function () use ($username) {
+                $userinfo = $this->getUserInfo($username);
+                $userRepositories = $this->getTopRepositories($username);
+
+                return GithubDTO::from([
+                    ...$userinfo,
+                    'repos' => RepositoriesDTO::collect($userRepositories)
+                ])->toArray();
+            }   
+        );
+    }
+
+    public function getRepository(string $username, string $repository): array
+    {
+        return Cache::remember(
+            "github:user:{$username}:{$repository}",
+            now()->addMinutes(5),
+            function() use ($username, $repository) {
+                $repositoryInfo = $this->getRepoInfo("{$username}/{$repository}");
+                $repositoryLanguages = $this->getRepoLanguages("{$username}/{$repository}");
+
+                return RepositoryDTO::from([
+                    ...$repositoryInfo,
+                    'languages' => $repositoryLanguages,
+                    'total_count' => $this->getCommitCount($username, $repository)
+                    ]
+                )->toArray();
+            }
+        );
+    }
+
+    private function getUserInfo(string $username)
     {
         $response = $this->fetch()->get("users/{$username}");
 
@@ -26,7 +66,7 @@ class GithubService
         return $response->json();
     }
 
-    public function getTopRepositories(string $username)
+    private function getTopRepositories(string $username)
     {
         $query = <<<'GRAPHQL'
             query($login: String!) {
@@ -69,7 +109,7 @@ class GithubService
         );
     }
 
-    public function getRepoInfo(string $repoPath)
+    private function getRepoInfo(string $repoPath)
     {
         $response = $this->fetch()->get("/repos/{$repoPath}");
 
@@ -82,8 +122,22 @@ class GithubService
         return $response->json();
     }
 
+    private function getRepoLanguages(string $repoPath)
+    {
+        $response = $this->fetch()->get("/repos/{$repoPath}/languages");
+
+        if($response->status() === 404) {
+            throw ValidationException::withMessages([
+                'username' => 'Erro ao procurar linguagens'
+            ]);
+        }
+
+        return $response->json();
+    }
+
     private function fetch()
     {
+        logger('------------------ Calling github api. ------------------');
         return Http::baseUrl($this->url)
             ->withToken(
                 config('services.github.token')
