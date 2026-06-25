@@ -54,7 +54,17 @@ class GithubService
             now()->addMinutes(5),
             function () use ($username, $repository) {
                 $repositoryInfo = $this->getRepoInfo("{$username}/{$repository}");
-                $repositoryLanguages = $this->getRepoLanguages("{$username}/{$repository}");
+                $languages = collect(
+                    $this->getRepoLanguages("{$username}/{$repository}")
+                );
+
+                $total = $languages->sum();
+
+                $repositoryLanguages = $languages
+                    ->map(fn ($bytes) => round(($bytes / $total) * 100, 2))
+                    ->all();
+
+                logger("Languages: ", $repositoryLanguages);
 
                 return RepositoryDTO::from([
                     ...$repositoryInfo,

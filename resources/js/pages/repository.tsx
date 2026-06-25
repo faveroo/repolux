@@ -69,7 +69,7 @@ export default function Repository() {
                                 <>
                                     {Object.entries(repo.languages).map(([language, percentage]) => (
                                         <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
-                                            {language} - {percentage/1000}%
+                                            {language} - {percentage}%
                                         </span>
                                     ))}
                                 </>
