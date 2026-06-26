@@ -44,16 +44,22 @@ type Repos = {
 export type RepositoryType = {
     id: number;
     name: string;
-    full_name: string;
+    nameWithOwner: string;
     description: string | null;
     languages: Record<string, number>;
-    stargazers_count: number;
-    forks_count: number;
-    watchers_count: number;
-    open_issues_count: number;
-    html_url: string;
-    homepage: string | null;
-    default_branch: string;
+    stargazerCount: number;
+    forkCount: number;
+    watchers: {
+        totalCount: number
+    };
+    issues: {
+        totalCount: number
+    };
+    url: string;
+    homepageUrl: string | null;
+    defaultBranchRef: {
+        name: string
+    };
     total_count: number;
     latest_branch: string;
     owner: {

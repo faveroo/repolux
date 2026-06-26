@@ -10,6 +10,7 @@ export default function Repository() {
 
     const { props } = usePage<PageProps>();
     const repo = props.repo;
+    console.log(repo);
 
     if (!repo) {
         return (
@@ -32,18 +33,18 @@ export default function Repository() {
                     <div className="flex flex-col border border-zinc-800 rounded p-3">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
                             <h1 className="text-3xl text-white font-medium break-all">
-                                {repo.full_name}
+                                {repo.nameWithOwner}
                             </h1>
                             <div className="flex flex-wrap gap-4 text-white text-sm">
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
                                     <CiStar className="text-yellow-400 text-lg" />
-                                    <span>{truncateNumber(repo.stargazers_count)} stars</span>
+                                    <span>{truncateNumber(repo.stargazerCount)} stars</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.forks_count)} forks</span>
+                                    <span>{truncateNumber(repo.forkCount)} forks</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.open_issues_count)} issues</span>
+                                    <span>{truncateNumber(repo.issues.totalCount)} issues</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
                                     <span>{truncateNumber(repo.total_count)} commits</span>
@@ -65,7 +66,7 @@ export default function Repository() {
 
                             <div className="mt-4 text-sm text-gray-400 flex gap-6">
                                 <span>
-                                    Default: <strong>{repo.default_branch}</strong>
+                                    Default: <strong>{repo.defaultBranchRef.name}</strong>
                                 </span>
 
                                 <span>
@@ -89,16 +90,16 @@ export default function Repository() {
 
                         <div className="mt-8 flex gap-4">
                             <a
-                                href={repo.html_url}
+                                href={repo.url}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="bg-white text-black px-4 py-2 rounded font-medium hover:bg-gray-200 transition-colors"
                             >
                                 View on GitHub
                             </a>
-                            {repo.homepage && (
+                            {repo.homepageUrl && (
                                 <a
-                                    href={repo.homepage}
+                                    href={repo.homepageUrl}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="border border-zinc-700 text-white px-4 py-2 rounded font-medium hover:bg-zinc-800 transition-colors"

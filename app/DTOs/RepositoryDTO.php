@@ -11,24 +11,27 @@ class RepositoryDTO extends Data
      *
      * @param  string|null  $description
      * @param  array<string, int>  $languages
-     * @param  string|null  $homepage
+     * @param  string|null  $homepageUrl
+     * @param array<string, int> $watchers
+     * @param array<string, int> $issues
+     * @param array<string, string> $defaultBranchRef
      * @param  array<string, mixed>  $owner
      * @param string|null $latest_branch
      */
     public function __construct(
-        public int $id,
+        public string $id,
         public string $name,
-        public string $full_name,
+        public string $nameWithOwner,
         public ?string $description,
-        public array $languages,
-        public int $stargazers_count,
-        public int $forks_count,
-        public int $watchers_count,
-        public int $open_issues_count,
-        public string $html_url,
-        public ?string $homepage,
-        public string $default_branch,
+        public int $stargazerCount,
+        public int $forkCount,
+        public array $watchers,
+        public array $issues,
+        public string $url,
+        public ?string $homepageUrl,
+        public array $defaultBranchRef,
         public array $owner,
+        public array $languages,
         public int $total_count,
         public ?string $latest_branch,
     ) {}
