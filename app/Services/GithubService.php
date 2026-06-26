@@ -53,7 +53,7 @@ class GithubService
             "github:user:{$username}:{$repository}",
             now()->addMinutes(20),
             function () use ($username, $repository) {
-                $repositoryInfo = $this->getRepoInfo("{$username}/{$repository}");
+                $repositoryInfo = $this->getRepoInfo($username, $repository);
                 $languages = collect(
                     $this->getRepoLanguages("{$username}/{$repository}")
                 );
@@ -64,7 +64,6 @@ class GithubService
                     ->map(fn ($bytes) => round(($bytes / $total) * 100, 2))
                     ->all();
 
-                logger("Languages: ", $repositoryLanguages);
 
                 return RepositoryDTO::from([
                     ...$repositoryInfo,
@@ -133,9 +132,53 @@ class GithubService
         );
     }
 
-    private function getRepoInfo(string $repoPath): mixed
+    private function getRepoInfo(string $owner, string $name): mixed
     {
-        $response = $this->fetch()->get("/repos/{$repoPath}");
+        $query = <<<'GRAPHQL'
+            query($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                    id
+                    name
+                    nameWithOwner
+                    description
+                    stargazerCount
+                    forkCount
+                    url
+                    homepageUrl
+                    defaultBranchRef {
+                        name
+                    }
+
+                    issues(states: OPEN) {
+                        totalCount
+                    }
+
+                    watchers {
+                        totalCount
+                    }
+
+                    owner {
+                        login
+                        avatarUrl
+                        url
+                        ... on User {
+                            name
+                        }
+                        ... on Organization {
+                            name
+                        }
+                    }
+                }
+            }
+        GRAPHQL;
+        $response = $this->fetch()
+            ->post('/graphql', [
+                'query' => $query,
+                'variables' => [
+                    'owner' => $owner,
+                    'name' => $name
+                ]
+            ]);
 
         if ($response->status() === 404) {
             throw ValidationException::withMessages([
@@ -143,7 +186,10 @@ class GithubService
             ]);
         }
 
-        return $response->json();
+        return data_get(
+            $response,
+            'data.repository'
+        );
     }
 
     /**
