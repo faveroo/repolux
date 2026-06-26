@@ -14,7 +14,7 @@ class RepositoryDTO extends Data
      * @param  string|null  $homepageUrl
      * @param array<string, int> $watchers
      * @param array<string, int> $issues
-     * @param array<string, string> $defaultBranchRef
+     * @param array<string, mixed> $defaultBranchRef
      * @param  array<string, mixed>  $owner
      * @param string|null $latest_branch
      */
@@ -32,7 +32,6 @@ class RepositoryDTO extends Data
         public array $defaultBranchRef,
         public array $owner,
         public array $languages,
-        public int $total_count,
         public ?string $latest_branch,
     ) {}
 }

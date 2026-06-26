@@ -68,7 +68,6 @@ class GithubService
                 return RepositoryDTO::from([
                     ...$repositoryInfo,
                     'languages' => $repositoryLanguages,
-                    'total_count' => $this->getCommitCount($username, $repository),
                     'latest_branch' => $this->getLatestUpdatedBranch($username, $repository)
                 ]
                 )->toArray();
@@ -147,6 +146,13 @@ class GithubService
                     homepageUrl
                     defaultBranchRef {
                         name
+                        target {
+                        ... on Commit {
+                                history {
+                                    totalCount
+                                }
+                            }
+                        }
                     }
 
                     issues(states: OPEN) {
@@ -208,41 +214,6 @@ class GithubService
         }
 
         return $response->json();
-    }
-    
-    private function getCommitCount(string $owner, string $name): mixed
-    {
-        $query = <<<'GRAPHQL'
-        query($owner: String!, $repo: String!) {
-            repository(owner: $owner, name: $repo) {
-                defaultBranchRef {
-                    target {
-                        ... on Commit {
-                            history {
-                                totalCount
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        GRAPHQL;
-
-        $response = $this->fetch()
-            ->post('/graphql', [
-                'query' => $query,
-                'variables' => [
-                    'owner' => $owner,
-                    'repo' => $name,
-                ],
-            ])
-            ->throw();
-
-        return data_get(
-            $response->json(),
-            'data.repository.defaultBranchRef.target.history.totalCount',
-            0
-        );
     }
     
     public function getLatestUpdatedBranch(string $owner, string $name): ?string

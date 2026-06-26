@@ -58,9 +58,13 @@ export type RepositoryType = {
     url: string;
     homepageUrl: string | null;
     defaultBranchRef: {
-        name: string
+        name: string;
+        target: {
+            history: {
+                totalCount: number
+            }
+        }
     };
-    total_count: number;
     latest_branch: string;
     owner: {
         login: string;

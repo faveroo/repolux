@@ -47,7 +47,7 @@ export default function Repository() {
                                     <span>{truncateNumber(repo.issues.totalCount)} issues</span>
                                 </div>
                                 <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.total_count)} commits</span>
+                                    <span>{truncateNumber(repo.defaultBranchRef.target.history.totalCount)} commits</span>
                                 </div>
                             </div>
                         </div>
