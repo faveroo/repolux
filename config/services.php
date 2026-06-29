@@ -37,7 +37,11 @@ return [
 
     'github' => [
         'url' => 'https://api.github.com/',
-        'token' => env('GITHUB_TOKEN'),
+        'tokens' => array_filter([
+            env('GITHUB_TOKEN_PRIMARY'),
+            env('GITHUB_TOKEN_SECONDARY'),
+            env('GITHUB_TOKEN_TERTIARY'),
+        ]),
     ],
 
 ];

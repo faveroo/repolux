@@ -5,16 +5,23 @@ namespace App\Services;
 use App\DTOs\GithubDTO;
 use App\DTOs\RepositoriesDTO;
 use App\DTOs\RepositoryDTO;
+use App\Services\Managers\GithubTokenManager;
+use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class GithubService
 {
     public string $url;
 
-    public function __construct(public APICountsService $APICountsService)
+    public function __construct(
+        public APICountsService $APICountsService,
+        public GithubTokenManager $githubTokenManager
+        )
     {
         $this->url = config('services.github.url');
     }
@@ -77,15 +84,9 @@ class GithubService
 
     private function getUserInfo(string $username): mixed
     {
-        $response = $this->fetch()->get("users/{$username}");
+        $response = $this->execute("users/{$username}");
 
-        if ($response->status() === 404) {
-            throw ValidationException::withMessages([
-                'username' => 'Usuário não encontrado',
-            ]);
-        }
-
-        return $response->json();
+        return $response;
     }
 
     private function getTopRepositories(string $username): mixed
@@ -119,15 +120,7 @@ class GithubService
             }
         GRAPHQL;
 
-        $response = $this->fetch()
-            ->post('/graphql', [
-                'query' => $query,
-                'variables' => [
-                    'login' => $username,
-                ],
-            ])
-            ->throw()
-            ->json();
+        $response = $this->execute($query, ['login' => $username]);
 
         return data_get(
             $response,
@@ -182,20 +175,10 @@ class GithubService
                 }
             }
         GRAPHQL;
-        $response = $this->fetch()
-            ->post('/graphql', [
-                'query' => $query,
-                'variables' => [
-                    'owner' => $owner,
-                    'name' => $name
-                ]
-            ]);
-
-        if ($response->status() === 404) {
-            throw ValidationException::withMessages([
-                'username' => 'Erro ao procurar repositório',
-            ]);
-        }
+        $response = $this->execute($query, [
+            'owner' => $owner,
+            'name' => $name,
+        ]);
 
         return data_get(
             $response,
@@ -210,15 +193,13 @@ class GithubService
      */
     private function getRepoLanguages(string $repoPath): array
     {
-        $response = $this->fetch()->get("/repos/{$repoPath}/languages");
-
-        if ($response->status() === 404) {
+        try {
+            return $this->execute("repos/{$repoPath}/languages");
+        } catch (ValidationException $e) {
             throw ValidationException::withMessages([
                 'username' => 'Erro ao procurar linguagens',
             ]);
         }
-
-        return $response->json();
     }
     
     public function getLatestUpdatedBranch(string $owner, string $name): ?string
@@ -247,14 +228,10 @@ class GithubService
         }
         GRAPHQL;
 
-        $response = $this->fetch()
-            ->post('/graphql', [
-                'query' => $query,
-                'variables' => [
-                    'owner' => $owner,
-                    'repo' => $name
-                ]
-            ])->throw();
+        $response = $this->execute($query, [
+            'owner' => $owner,
+            'repo' => $name,
+        ]);
 
         /** @var array<int, array{name: string, target: array{committedDate: string}}> $nodes */
         $nodes = data_get($response, 'data.repository.refs.nodes', []);
@@ -266,15 +243,107 @@ class GithubService
         return $latest;
     }
 
-    private function fetch(): PendingRequest
+    private function fetch(string $token): PendingRequest
     {
         logger('------------------ Calling github api. ------------------');
         $this->APICountsService->count('github_api_calls:' . now()->format('Y-m-d-H'));
 
         return Http::baseUrl($this->url)
             ->withToken(
-                config('services.github.token')
+                $token
             )->acceptJson();
+    }
+
+    private function execute(
+        string $query,
+        array $variables = [],
+        string $method = 'GET'
+    ): array {
+        $isGraphQL = str_contains($query, '{') || str_starts_with(trim($query), 'query') || str_starts_with(trim($query), 'mutation');
+        $tokens = config('services.github.tokens');
+
+        foreach ($tokens as $_) {
+            $token = $this->githubTokenManager->getToken();
+            try {
+                $request = $this->fetch($token);
+
+                if ($isGraphQL) {
+                    $response = $request->post('graphql', [
+                        'query' => $query,
+                        'variables' => $variables,
+                    ]);
+                } else {
+                    $path = ltrim($query, '/');
+                    if (strtoupper($method) === 'GET') {
+                        $response = $request->get($path, $variables);
+                    } else {
+                        $response = $request->send($method, $path, [
+                            'json' => $variables,
+                        ]);
+                    }
+                }
+
+                $remaining = (int) $response->header('X-RateLimit-Remaining');
+                $resetAt = $response->header('X-RateLimit-Reset');
+
+                $this->githubTokenManager->updateRemaining($token, $remaining);
+
+                if ($response->successful()) {
+                    $json = $response->json();
+
+                    if ($isGraphQL && isset($json['errors']) && collect($json['errors'])->contains(
+                        fn ($error) => str_contains(
+                            strtolower($error['message'] ?? ''),
+                            'rate limit'
+                        )
+                    )) {
+                        if ($resetAt) {
+                            $this->githubTokenManager->markExhausted(
+                                $token,
+                                Carbon::createFromTimestamp((int) $resetAt)->toDateTimeString()
+                            );
+                        }
+                        continue;
+                    }
+
+                    return $json;
+                }
+
+                if (($response->status() === 403 || $response->status() === 429) && $remaining <= 0) {
+                    if ($resetAt) {
+                        $this->githubTokenManager->markExhausted(
+                            $token,
+                            Carbon::createFromTimestamp((int) $resetAt)->toDateTimeString()
+                        );
+                    }
+                    continue;
+                }
+
+                if ($response->status() === 404) {
+                    throw ValidationException::withMessages([
+                        'username' => 'Recurso não encontrado no GitHub',
+                    ]);
+                }
+
+                $response->throw();
+            } catch (ValidationException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                logger()->warning(
+                    'Github Token failed',
+                    [
+                        'token' => substr($token, 0, 8) . '...',
+                        'error' => $e->getMessage(),
+                    ]
+                );
+
+                continue;
+            }
+        }
+
+        throw new RuntimeException(
+            'Todos os tokens GitHub estão indisponíveis.'
+        );
     }
 
 }
