@@ -38,7 +38,11 @@ type Repos = {
     primaryLanguage: {
         name: string
     },
-    stargazerCount: number
+    stargazerCount: number,
+    owner: {
+        login: string,
+        avatarUrl: string,
+    }
 }
 
 export type RepositoryType = {

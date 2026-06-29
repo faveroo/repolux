@@ -28,7 +28,7 @@ class GithubService
     {
         return Cache::remember(
             "github:user:{$username}",
-            now()->addMinutes(30),
+            now()->addSeconds(5),
             function () use ($username) {
                 $userinfo = $this->getUserInfo($username);
                 $userRepositories = $this->getTopRepositories($username);
@@ -51,7 +51,7 @@ class GithubService
     {
         return Cache::remember(
             "github:user:{$username}:{$repository}",
-            now()->addMinutes(20),
+            now()->addSeconds(5),
             function () use ($username, $repository) {
                 $repositoryInfo = $this->getRepoInfo($username, $repository);
                 $languages = collect(
@@ -94,23 +94,28 @@ class GithubService
             query($login: String!) {
             repositoryOwner(login: $login) {
                 repositories(
-                    first: 5,   
-                    orderBy: {
-                        field: STARGAZERS
-                        direction: DESC
-                }){
-                    nodes {
-                        id
-                        name
-                        description
-                        stargazerCount
-                        url
-                        primaryLanguage {
-                            name
-                            }
-                        }
+                first: 5
+                orderBy: {
+                    field: STARGAZERS
+                    direction: DESC
+                }
+                ) {
+                nodes {
+                    id
+                    name
+                    description
+                    stargazerCount
+                    url
+                    owner {
+                    login
+                    avatarUrl
+                    }
+                    primaryLanguage {
+                    name
                     }
                 }
+                }
+            }
             }
         GRAPHQL;
 
@@ -256,9 +261,7 @@ class GithubService
 
         $latest = collect(
             $nodes
-        )->sortByDesc(
-            fn ($branch) => data_get($branch, 'target.comittedDate')
-        )->value('name');
+        )->sortByDesc('target.committedDate')->pluck('name')->first();
 
         return $latest;
     }

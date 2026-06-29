@@ -14,6 +14,7 @@ class RepositoriesDTO extends Data
      * @param array<int, string> $primaryLanguage
      * @param int $stargazerCount
      * @param string $url
+     * @param array<string, string> $owner
      */
     public function __construct(
         public string $id,
@@ -21,6 +22,7 @@ class RepositoriesDTO extends Data
         public ?string $description,
         public ?array $primaryLanguage,
         public int $stargazerCount,
+        public array $owner,
         public string $url,
     ) {}
 }

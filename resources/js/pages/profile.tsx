@@ -23,9 +23,6 @@ const languageColors: Record<string, string> = {
     Kotlin:     "bg-violet-500 text-white",
 };
 
-function getUserRepoURL(username: string, reponame: string) {
-    return `/users/${username}/${reponame}`;
-}
 
 const getLangColor = (lang: string) =>
     languageColors[lang] ?? "bg-gray-500 text-white";
@@ -36,7 +33,9 @@ export default function Profile() {
     const user = props.user;
     const repos = props.user.repos;
     const classCompany = user?.company ? 'text-zinc-400' : 'text-gray-400';
-
+    const isCollaborator = (owner: string) => {
+        return owner !== user.login
+    }
     return (
         <>
             <Head title="GitHub Profile" />
@@ -75,11 +74,11 @@ export default function Profile() {
                                 <span className="text-2xl text-white tracking-widest underline underline-offset-5">Repositories</span>
                                 <div className="flex flex-wrap w-auto gap-2 mt-5">
                                 {repos.map((repo) => (
-                                    <div key={repo.id} className="flex flex-col justify-between w-48 text-xs m-1rounded border border-gray-700 gap-2">
+                                    <div key={repo.id} className="flex flex-col justify-between w-64 text-xs m-1rounded border border-gray-700 gap-2">
 
                                         {/* Repo name */}
                                         <div className="flex items-center justify-between p-2 gap-3">
-                                            <a href={getUserRepoURL(user.login, repo.name)} title={repo.name} className="min-w-0">
+                                            <a href={`/users/${repo.owner.login}/${repo.name}`} title={repo.name} className="min-w-0">
                                                 <span className="text-white hover:underline font-medium truncate block max-w-full">
                                                     {repo.name}
                                                 </span>
@@ -103,7 +102,12 @@ export default function Profile() {
 
                                         {repo.primaryLanguage ? (
                                             <span className={`p-1 font-medium ${getLangColor(repo.primaryLanguage.name)}`}>
-                                                {repo.primaryLanguage.name}
+                                                <div className='flex items-center justify-between'>
+                                                    <span>{repo.primaryLanguage.name}</span>
+                                                
+                                                    <span>{isCollaborator(repo.owner.login) ? "Collaborator" : "Owner"}</span>
+                                                
+                                                </div>
                                             </span>
                                         ) : (
                                             <span />
