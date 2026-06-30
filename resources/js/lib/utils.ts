@@ -12,3 +12,7 @@ export function truncateNumber(num: number) {
     compactDisplay: 'short'
   }).format(num).toLowerCase();
 }
+
+export function capitalize(str: string): string {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}

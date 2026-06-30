@@ -41,7 +41,7 @@ export default function Profile() {
             <Head title="GitHub Profile" />
             <div className="min-h-screen bg-[#FDFDFC] p-3 text-[#1b1b18] lg:p-5 dark:bg-[#0a0a0a]">
                 <div className="text-white"><Link href="/" className='flex gap-2 items-center'><FaArrowLeft /> Back </Link></div>
-                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-1 lg:grow starting:opacity-0">
+                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-4 lg:grow starting:opacity-0">
                     <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-3.5  shrink min-w-0">
                         <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatar_url} alt="Github avatar url"/>
 
@@ -61,7 +61,7 @@ export default function Profile() {
                             </div>
                         </div>
 
-                        <div className="border"></div>
+                        {/* <div className="border"></div> */}
 
                     </div>
                     <div className="w-full pl-3">
@@ -72,7 +72,7 @@ export default function Profile() {
                         ) : (
                             <>
                                 <span className="text-2xl text-white tracking-widest underline underline-offset-5">Repositories</span>
-                                <div className="flex flex-wrap w-auto gap-2 mt-5">
+                                <div className="flex flex-wrap w-auto gap-2 mt-5 justify-center lg:justify-start">
                                 {repos.map((repo) => (
                                     <div key={repo.id} className="flex flex-col justify-between w-64 text-xs m-1rounded border border-gray-700 gap-2">
 

@@ -96,7 +96,7 @@ class GithubService
             query($login: String!) {
             repositoryOwner(login: $login) {
                 repositories(
-                first: 5
+                first: 10
                 orderBy: {
                     field: STARGAZERS
                     direction: DESC
@@ -151,6 +151,12 @@ class GithubService
                                     totalCount
                                 }
                             }
+                        }
+                    }
+                        
+                    object(expression: "HEAD:README.md") {
+                        ... on Blob {
+                            text
                         }
                     }
 

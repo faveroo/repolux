@@ -27,8 +27,6 @@ export type PageProps = {
         repos: Repos[],
         created_at?: string
     },
-    repo?: RepositoryType;
-    searchedUser?: string
 }
 
 type Repos = {
@@ -47,31 +45,37 @@ type Repos = {
 }
 
 export type RepositoryType = {
-    id: number;
-    name: string;
-    nameWithOwner: string;
-    description: string | null;
-    languages: Record<string, number>;
-    stargazerCount: number;
-    forkCount: number;
-    watchers: {
-        totalCount: number
-    };
-    issues: {
-        totalCount: number
-    };
-    url: string;
-    homepageUrl: string | null;
-    defaultBranchRef: {
+    repo: {
+        id: number;
         name: string;
-        target: {
-            history: {
-                totalCount: number
+        nameWithOwner: string;
+        description: string | null;
+        languages: Record<string, number>;
+        stargazerCount: number;
+        forkCount: number;
+        watchers: {
+            totalCount: number
+        };
+        issues: {
+            totalCount: number
+        };
+        url: string;
+        homepageUrl: string | null;
+        defaultBranchRef: {
+            name: string;
+            target: {
+                history: {
+                    totalCount: number
+                }
             }
-        }
+        };
+        latest_branch: string;
+        owner: {
+            login: string;
+        };
+        object: {
+            text: string | null;
+        };
     };
-    latest_branch: string;
-    owner: {
-        login: string;
-    };
+    searchedUser?: string
 }

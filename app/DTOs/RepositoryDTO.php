@@ -17,6 +17,7 @@ class RepositoryDTO extends Data
      * @param array<string, mixed> $defaultBranchRef
      * @param  array<string, mixed>  $owner
      * @param string|null $latest_branch
+     * @param array<string, array<string, string>> $name
      */
     public function __construct(
         public string $id,
@@ -33,5 +34,6 @@ class RepositoryDTO extends Data
         public array $owner,
         public array $languages,
         public ?string $latest_branch,
+        public ?array $object
     ) {}
 }
