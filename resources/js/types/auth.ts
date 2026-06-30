@@ -27,7 +27,8 @@ export type PageProps = {
         repos: Repos[],
         created_at?: string
     },
-    repo?: RepositoryType
+    repo?: RepositoryType;
+    searchedUser?: string
 }
 
 type Repos = {

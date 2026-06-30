@@ -10,7 +10,8 @@ export default function Repository() {
 
     const { props } = usePage<PageProps>();
     const repo = props.repo;
-    console.log(repo);
+    const searchedUser = props.searchedUser ?? repo?.owner.login;
+    console.log(searchedUser);
 
     if (!repo) {
         return (
@@ -25,7 +26,7 @@ export default function Repository() {
             <Head title={repo.name} />
             <div className="min-h-screen bg-[#FDFDFC] p-3 text-[#1b1b18] lg:p-5 dark:bg-[#0a0a0a]">
                 <div className="text-white mb-6">
-                    <Link href={`/users/${repo.owner.login}`} className='flex gap-2 items-center w-fit hover:text-gray-300'>
+                    <Link href={`/users/${searchedUser}`} className='flex gap-2 items-center w-fit hover:text-gray-300'>
                         <FaArrowLeft /> Back to Profile
                     </Link>
                 </div>

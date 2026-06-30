@@ -30,8 +30,11 @@ class SearchController extends Controller
         string $repo,
         GithubService $githubService
     ): Response {
+        $searchedUser = request('searchedUser');
+
         return inertia('repository', [
             'repo' => $githubService->getRepository($username, $repo),
+            'searchedUser' => $searchedUser
         ]);
     }
 }

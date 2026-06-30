@@ -78,11 +78,11 @@ export default function Profile() {
 
                                         {/* Repo name */}
                                         <div className="flex items-center justify-between p-2 gap-3">
-                                            <a href={`/users/${repo.owner.login}/${repo.name}`} title={repo.name} className="min-w-0">
+                                            <Link href={`/users/${repo.owner.login}/${repo.name}`} title={repo.name} className="min-w-0" data={{ searchedUser: user.login}}>
                                                 <span className="text-white hover:underline font-medium truncate block max-w-full">
                                                     {repo.name}
                                                 </span>
-                                            </a>
+                                            </Link>
 
                                             <div className="flex items-center gap-1 text-white">
                                                 <span className="leading-none">{truncateNumber(repo.stargazerCount)}</span>
