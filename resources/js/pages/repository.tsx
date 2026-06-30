@@ -11,7 +11,6 @@ export default function Repository() {
     const { props } = usePage<PageProps>();
     const repo = props.repo;
     const searchedUser = props.searchedUser ?? repo?.owner.login;
-    console.log(searchedUser);
 
     if (!repo) {
         return (
@@ -79,11 +78,13 @@ export default function Repository() {
                         <div className="flex gap-3 mt-8 pt-6 border-t border-zinc-800">
                             {Object.entries(repo.languages) && (
                                 <>
-                                    {Object.entries(repo.languages).map(([language, percentage]) => (
-                                        <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
-                                            {language} · {percentage}%
-                                        </span>
-                                    ))}
+                                    <div className="flex flex-wrap gap-2">
+                                        {Object.entries(repo.languages).map(([language, percentage]) => (
+                                            <span key={language} className={`px-3 py-1 text-sm font-medium rounded ${getLangColor(language)}`}> 
+                                                {language} · {percentage}%
+                                            </span>
+                                        ))}
+                                    </div>
                                 </>
                             )}
                         </div>

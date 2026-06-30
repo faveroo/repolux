@@ -61,9 +61,10 @@ class GithubService
             now()->addSeconds(5),
             function () use ($username, $repository) {
                 $repositoryInfo = $this->getRepoInfo($username, $repository);
+
                 $languages = collect(
                     $this->getRepoLanguages("{$username}/{$repository}")
-                );
+                )->take(8);
 
                 $total = $languages->sum();
 
