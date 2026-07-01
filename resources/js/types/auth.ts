@@ -17,15 +17,30 @@ export type PageProps = {
     user: {
         login: string,
         name: string,
-        avatar_url: string,
+        avatarUrl: string,
         company?: string,
         location?: string,
         bio?: string,
-        followers: number,
-        following: number,
-        public_repos: number,
+        followers: {
+            totalCount: number,
+        },
+        following: {
+            totalCount: number,
+        },
+        repositories: {
+            totalCount: number,
+        },
         repos: Repos[],
-        created_at?: string
+        organizations: {
+            totalCount: number,
+            nodes: {
+                login: string,
+                name: string|null,
+                avatarUrl: string,
+                url: string
+            }[]
+        },
+        createdAt?: string
     },
 }
 
