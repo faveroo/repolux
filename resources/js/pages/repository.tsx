@@ -8,11 +8,9 @@ import type { RepositoryType } from '@/types';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
-import { useState } from 'react';
 
 
 export default function Repository() {
-    const [expanded, setExpanded] = useState(false);
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
     const searchedUser = props.searchedUser ? props.searchedUser : repo.owner.login;
@@ -119,24 +117,22 @@ export default function Repository() {
                             <div>
                                     <> 
                                         <p className="text-center text-3xl text-white border-t pt-5 border-zinc-800 mb-4 font-bold">README</p>
-                                        {/* <div className="flex flex-wrap"> */}
-                                            <article className="prose prose-invert max-w-none max-h-150 overflow-y-auto bg-zinc-900 p-5 rounded">
-                                                <ReactMarkdown
-                                                    remarkPlugins={[remarkGfm]}
-                                                    rehypePlugins={[rehypeRaw]}
-                                                    components={{
-                                                        img: ({ ...props }) => (
-                                                            <img
-                                                                {...props}
-                                                                className="inline-block mr-1 my-0"
-                                                            />
-                                                        ),
-                                                    }}
-                                                >
-                                                    {repo.object?.text}
-                                                </ReactMarkdown>
-                                            </article>
-                                        {/* </div> */}
+                                        <article className="prose prose-invert max-w-none max-h-150 overflow-y-auto bg-zinc-900 p-5 rounded">
+                                            <ReactMarkdown
+                                                remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeRaw]}
+                                                components={{
+                                                    img: ({ ...props }) => (
+                                                        <img
+                                                            {...props}
+                                                            className="inline-block mr-1 my-0"
+                                                        />
+                                                    ),
+                                                }}
+                                            >
+                                                {repo.object?.text}
+                                            </ReactMarkdown>
+                                        </article>
                                     </>
                             </div>
                         )}
