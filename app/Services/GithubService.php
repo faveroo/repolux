@@ -85,9 +85,50 @@ class GithubService
 
     private function getUserInfo(string $username): mixed
     {
-        $response = $this->execute("users/{$username}");
+        $query = <<<'GRAPHQL'
+        query($login: String!) {
+            user(login: $login) {
+                login
+                avatarUrl
+                name
+                company
+                location
+                bio
+                createdAt
 
-        return $response;
+                followers {
+                    totalCount
+                }
+
+                following {
+                    totalCount
+                }
+
+                repositories(
+                    ownerAffiliations: OWNER
+                    privacy: PUBLIC
+                ) {
+                    totalCount
+                }
+
+                organizations(first: 100) {
+                    totalCount
+                    nodes {
+                        login
+                        name
+                        avatarUrl
+                        url
+                    }
+                }
+            }
+        }
+        GRAPHQL;
+        $response = $this->execute($query, ['login' => $username]);
+
+        return data_get(
+            $response,
+            'data.user'
+        );
     }
 
     private function getTopRepositories(string $username): mixed
