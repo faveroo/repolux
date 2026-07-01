@@ -4,6 +4,7 @@ import { CiStar } from "react-icons/ci";
 import { FaArrowLeft } from "react-icons/fa";
 import { cn, truncateNumber } from '@/lib/utils';
 import type { PageProps } from '@/types';
+import { Organizations } from '@/components/Organizations';
 
 const languageColors: Record<string, string> = {
     JavaScript: "bg-yellow-400 text-black",
@@ -28,7 +29,6 @@ const getLangColor = (lang: string) =>
     languageColors[lang] ?? "bg-gray-500 text-white";
 
 export default function Profile() {
-
     const { props } = usePage<PageProps>();
     const user = props.user;
     const repos = props.user.repos;
@@ -36,6 +36,8 @@ export default function Profile() {
     const isCollaborator = (owner: string) => {
         return owner !== user.login
     }
+
+    console.log(user.organizations);
     return (
         <>
             <Head title="GitHub Profile" />
@@ -43,25 +45,29 @@ export default function Profile() {
                 <div className="text-white"><Link href="/" className='flex gap-2 items-center'><FaArrowLeft /> Back </Link></div>
                 <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-4 lg:grow starting:opacity-0">
                     <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-3.5  shrink min-w-0">
-                        <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatar_url} alt="Github avatar url"/>
+                        <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatarUrl} alt="Github avatar url"/>
 
                         <div className="flex flex-col items-center justify-center pr-6 text-white p-4 uppercase tracking-wide border-b border-zinc-800">
                             <span className="text-sm">{ user.name ?? user.login }</span>
-                            <span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company ?? 'Sem organização'}</span>
+                            {user.company && (<span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company }</span>)}
 
                             <div className="grid grid-cols-12 text-white text-xs lowercase gap-5 mt-5">
                                 <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{truncateNumber(user.followers)}</span>
+                                    <span>{truncateNumber(user.followers.totalCount)}</span>
                                     <span className=''>followers</span>
                                 </div>
                                 <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{truncateNumber(user.following)}</span>
+                                    <span>{truncateNumber(user.following.totalCount)}</span>
                                     <span className=''>following</span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* <div className="border"></div> */}
+                        {user.organizations.totalCount > 0 ? (
+                            <div className="min-w-full">
+                                <Organizations organizations={user.organizations} />
+                            </div>
+                    ) : ''}
 
                     </div>
                     <div className="w-full pl-3">
