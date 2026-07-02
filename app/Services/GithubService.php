@@ -87,50 +87,67 @@ class GithubService
     {
         $query = <<<'GRAPHQL'
         query($login: String!) {
-            user(login: $login) {
+            repositoryOwner(login: $login) {
+                __typename
+
                 login
                 avatarUrl
-                name
-                company
-                location
-                bio
-                createdAt
 
-                followers {
-                    totalCount
+                ... on User {
+                    name
+                    company
+                    location
+                    bio
+                    createdAt
+
+                    followers {
+                        totalCount
+                    }
+
+                    following {
+                        totalCount
+                    }
+
+                    repositories(
+                        ownerAffiliations: OWNER
+                        privacy: PUBLIC
+                    ) {
+                        totalCount
+                    }
+
+                    organizations(first: 100) {
+                        totalCount
+                        nodes {
+                            login
+                            name
+                            avatarUrl
+                            url
+                        }
+                    }
                 }
 
-                following {
-                    totalCount
-                }
+                ... on Organization {
+                    name
+                    description
+                    location
+                    createdAt
 
-                repositories(
-                    ownerAffiliations: OWNER
-                    privacy: PUBLIC
-                ) {
-                    totalCount
-                }
-
-                organizations(first: 100) {
-                    totalCount
-                    nodes {
-                        login
-                        name
-                        avatarUrl
-                        url
+                    repositories(
+                        ownerAffiliations: OWNER
+                        privacy: PUBLIC
+                    ) {
+                        totalCount
                     }
                 }
             }
         }
         GRAPHQL;
         $response = $this->execute($query, ['login' => $username]);
-
         return data_get(
             $response,
-            'data.user'
+            'data.repositoryOwner'
         );
     }
-
     private function getTopRepositories(string $username): mixed
     {
         $query = <<<'GRAPHQL'

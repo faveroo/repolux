@@ -30,11 +30,11 @@ class GithubDTO extends Data
         public ?string $location,
         public ?string $bio,
         public string $createdAt,
-        public array $followers,
-        public array $following,
+        public ?array $followers,
+        public ?array $following,
         public array $repositories,
         /** @var DataCollection<int, RepositoriesDTO> */
         public DataCollection $repos,
-        public array $organizations
+        public ?array $organizations
     ) {}
 }
