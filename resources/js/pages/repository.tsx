@@ -5,9 +5,11 @@ import { FaArrowLeft } from "react-icons/fa";
 import { getLangColor } from '@/lib/colors';
 import { truncateNumber, capitalize } from '@/lib/utils';
 import type { RepositoryType } from '@/types';
+import { Readme } from '@/components/Readme';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+
 
 
 export default function Repository() {
@@ -113,33 +115,14 @@ export default function Repository() {
                         </div>
 
                         
-                        {repo.object?.text && (
+                        {repo.object && (
                             <div>
-                                    <> 
-                                        <p className="text-center text-3xl text-white border-t pt-5 border-zinc-800 mb-4 font-bold">README</p>
-                                        <article className="prose prose-invert max-w-none max-h-150 overflow-y-auto bg-zinc-900 p-5 rounded">
-                                            <ReactMarkdown
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeRaw]}
-                                                components={{
-                                                    img: ({ ...props }) => (
-                                                        <img
-                                                            {...props}
-                                                            className="inline-block mr-1 my-0"
-                                                        />
-                                                    ),
-                                                }}
-                                            >
-                                                {repo.object?.text}
-                                            </ReactMarkdown>
-                                        </article>
-                                    </>
+                                <Readme text={repo.object.text} />    
                             </div>
                         )}
                     </div>
                 </div>
             </div>
-
         </>
     );
 }

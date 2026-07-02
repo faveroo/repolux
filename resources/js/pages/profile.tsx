@@ -37,37 +37,40 @@ export default function Profile() {
         return owner !== user.login
     }
 
-    console.log(user.organizations);
     return (
         <>
             <Head title="GitHub Profile" />
             <div className="min-h-screen bg-[#FDFDFC] p-3 text-[#1b1b18] lg:p-5 dark:bg-[#0a0a0a]">
                 <div className="text-white"><Link href="/" className='flex gap-2 items-center'><FaArrowLeft /> Back </Link></div>
-                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-4 lg:grow starting:opacity-0">
-                    <div className="flex flex-col items-center border-b md:border-b-0 lg:border-r p-3.5  shrink min-w-0">
+                <div className="flex flex-col md:flex-row opacity-100 transition-opacity duration-750 gap-3 lg:grow starting:opacity-0">
+                    <div className="flex flex-col items-center border-b md:border-b-0 p-3.5 shrink min-w-0">
                         <img className="w-24 sm:w-32 md:w-40 lg:w-44 h-auto" src={user.avatarUrl} alt="Github avatar url"/>
 
-                        <div className="flex flex-col items-center justify-center pr-6 text-white p-4 uppercase tracking-wide border-b border-zinc-800">
+                        <div className="flex flex-col items-center justify-center text-white p-4 uppercase tracking-wide">
                             <span className="text-sm">{ user.name ?? user.login }</span>
                             {user.company && (<span className={cn('text-xs font-mono my-1 uppercase', classCompany)}>{ user.company }</span>)}
 
                             <div className="grid grid-cols-12 text-white text-xs lowercase gap-5 mt-5">
-                                <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{truncateNumber(user.followers.totalCount)}</span>
-                                    <span className=''>followers</span>
-                                </div>
-                                <div className="col-span-6 flex flex-col text-center gap-1">
-                                    <span>{truncateNumber(user.following.totalCount)}</span>
-                                    <span className=''>following</span>
-                                </div>
+                            {(user?.followers && user?.following) && (
+                                <>
+                                    <div className="col-span-6 flex flex-col text-center gap-1">
+                                        <span>{truncateNumber(user?.followers?.totalCount)}</span>
+                                        <span className=''>followers</span>
+                                    </div>
+                                    <div className="col-span-6 flex flex-col text-center gap-1">
+                                        <span>{truncateNumber(user?.following?.totalCount)}</span>
+                                        <span className=''>following</span>
+                                    </div>
+                                </>
+                            )}
                             </div>
                         </div>
 
-                        {user.organizations.totalCount > 0 ? (
-                            <div className="min-w-full">
+                        {user?.organizations?.totalCount > 0 ? (
+                            <div className="">
                                 <Organizations organizations={user.organizations} />
                             </div>
-                    ) : ''}
+                        ) : ''}
 
                     </div>
                     <div className="w-full pl-3">
