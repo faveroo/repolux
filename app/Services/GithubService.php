@@ -40,6 +40,12 @@ class GithubService
                 $userinfo = $this->getUserInfo($username);
                 $userRepositories = $this->getTopRepositories($username);
 
+                if(is_null($userinfo)) {
+                    throw ValidationException::withMessages([
+                        'username' => 'User not found',
+                    ]);
+                }
+
                 return GithubDTO::from([
                     ...$userinfo,
                     'repos' => RepositoriesDTO::collect($userRepositories),
