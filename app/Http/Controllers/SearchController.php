@@ -42,7 +42,7 @@ class SearchController extends Controller
         }
 
         return inertia('repository', [
-            'repo' => $githubService->getRepository($username, $repo, true, request()->query('health') === '1'),
+            'repo' => $githubService->getRepository($username, $repo, true, request()->query('health') === '1', request()->query('radar') === '1'),
             'searchedUser' => $searchedUser,
         ]);
     }

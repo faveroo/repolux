@@ -1,3 +1,24 @@
+export type ContributionRadar = {
+    windowDays: number;
+    observedAt: string;
+    pullsObserved: number | null;
+    pullsTotal: number | null;
+    pullsPartial: boolean;
+    authorsExcluded: number;
+    invalidPulls: number;
+    merged: number | null;
+    closedWithoutMerge: number | null;
+    acceptancePercent: number | null;
+    responseMedianHours: number | null;
+    responded: number;
+    responseLimited: number;
+    unanswered: number | null;
+    responseUnknown: number | null;
+    starterTotal: number | null;
+    starterPartial: boolean;
+    starterIssues: { number: number; title: string }[];
+};
+
 export type RepositoryHealth = {
     windowDays: number;
     observedAt: string;
@@ -104,6 +125,7 @@ export type RepositoryType = {
                       };
                   };
               } | null;
+              radar?: ContributionRadar | null;
               health?: RepositoryHealth | null;
               latestRelease?: {
                   tagName: string;

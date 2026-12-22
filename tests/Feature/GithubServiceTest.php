@@ -182,3 +182,24 @@ test('health query is opt-in, bounded, guarded and cached separately', function 
         && str_contains($request['query'], 'comments(first: 5)')
         && str_contains($request['query'], 'history(first: 50)'));
 });
+
+test('contribution radar is independently opt-in and guards aggregate cache', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::sequence()
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture([
+            'radarPulls' => ['totalCount' => 0, 'nodes' => [], 'pageInfo' => ['hasNextPage' => false]],
+        ])]])]);
+    $service = app(GithubService::class);
+    expect($service->getRepository('octocat', 'hello-world', false, true)['radar'])->toBeNull();
+    Http::assertNotSent(fn ($request) => str_contains($request['query'], 'radarPulls'));
+    $radar = $service->getRepository('octocat', 'hello-world', false, false, true)['radar'];
+    expect($radar['pullsObserved'])->toBe(0)->and($radar['starterTotal'])->toBeNull();
+    $service->getRepository('octocat', 'hello-world', false, false, true);
+    Http::assertSentCount(4);
+    Http::assertSent(fn ($request) => str_contains($request['query'], 'radarPulls: pullRequests(first: 30')
+        && str_contains($request['query'], 'reviews(first: 5)')
+        && ! str_contains($request['query'], 'healthIssues')
+        && ! str_contains($request['query'], 'README.md'));
+});

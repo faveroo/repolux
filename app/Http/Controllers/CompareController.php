@@ -15,9 +15,10 @@ class CompareController extends Controller
     {
         $requested = $request->query('repos');
         $healthRequested = $request->query('health') === '1';
+        $radarRequested = $request->query('radar') === '1';
 
         if ($requested === null) {
-            return inertia('compare', ['requested' => [], 'results' => [], 'inputError' => null, 'healthRequested' => $healthRequested]);
+            return inertia('compare', ['requested' => [], 'results' => [], 'inputError' => null, 'radarRequested' => $radarRequested, 'healthRequested' => $healthRequested]);
         }
 
         $validator = Validator::make(['repos' => $requested], [
@@ -29,6 +30,7 @@ class CompareController extends Controller
             return inertia('compare', [
                 'requested' => [],
                 'results' => [],
+                'radarRequested' => $radarRequested,
                 'healthRequested' => $healthRequested,
                 'inputError' => 'Informe dois ou três repositórios públicos distintos no formato proprietário/repositório.',
             ]);
@@ -49,13 +51,16 @@ class CompareController extends Controller
 
             try {
                 [$owner, $name] = explode('/', $path, 2);
-                $repo = $healthRequested
-                    ? $github->getRepository($owner, $name, false, true)
-                    : $github->getRepository($owner, $name, false);
+                $repo = match (true) {
+                    $radarRequested => $github->getRepository($owner, $name, false, $healthRequested, true),
+                    $healthRequested => $github->getRepository($owner, $name, false, true),
+                    default => $github->getRepository($owner, $name, false),
+                };
 
                 // Require the public-only service contract. Do not expose its README or other fields.
                 $result = [...$result, 'status' => 'available', 'evidence' => [
                     'health' => $repo['health'] ?? null,
+                    'radar' => $repo['radar'] ?? null,
                     'stars' => $repo['stargazerCount'] ?? null,
                     'forks' => $repo['forkCount'] ?? null,
                     'openIssues' => data_get($repo, 'issues.totalCount'),
@@ -84,6 +89,6 @@ class CompareController extends Controller
             $results[] = $result;
         }
 
-        return inertia('compare', ['requested' => $requested, 'results' => $results, 'inputError' => null, 'healthRequested' => $healthRequested]);
+        return inertia('compare', ['requested' => $requested, 'results' => $results, 'inputError' => null, 'radarRequested' => $radarRequested, 'healthRequested' => $healthRequested]);
     }
 }

@@ -64,7 +64,7 @@ class GithubService
     }
 
     /** @return array<string, mixed> */
-    public function getRepository(string $username, string $repository, bool $includeReadme = true, bool $includeHealth = false): array
+    public function getRepository(string $username, string $repository, bool $includeReadme = true, bool $includeHealth = false, bool $includeRadar = false): array
     {
         $owner = $this->login($username);
         if (! preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
@@ -72,7 +72,7 @@ class GithubService
         }
         $name = strtolower($repository);
 
-        return $this->cached(($includeHealth ? 'health-v1:' : '').($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme, $includeHealth) {
+        return $this->cached(($includeRadar ? 'radar-v1:' : '').($includeHealth ? 'health-v1:' : '').($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme, $includeHealth, $includeRadar) {
             // Visibility is checked before requesting content and independently checked again below.
             $vars = ['owner' => $owner, 'name' => $name];
             $guard = $this->query(<<<'GRAPHQL'
@@ -116,6 +116,29 @@ class GithubService
                             nodes { publishedAt isDraft isPrerelease }
                         }
                         # HEALTH_END
+                        # RADAR_START
+                        hasIssuesEnabled
+                        radarPulls: pullRequests(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) {
+                            totalCount pageInfo { hasNextPage }
+                            nodes {
+                                createdAt closedAt mergedAt state
+                                author { login __typename }
+                                comments(first: 5) {
+                                    pageInfo { hasNextPage }
+                                    nodes { createdAt author { login __typename } }
+                                }
+                                reviews(first: 5) {
+                                    pageInfo { hasNextPage }
+                                    nodes { submittedAt state author { login __typename } }
+                                }
+                            }
+                        }
+                        radarStarterIssues: issues(first: 10, states: OPEN, labels: ["good first issue"],
+                            orderBy: {field: CREATED_AT, direction: DESC}) {
+                            totalCount pageInfo { hasNextPage }
+                            nodes { number title state }
+                        }
+                        # RADAR_END
                         owner { login avatarUrl url ... on User { name } ... on Organization { name } }
                         languages(first: 8, orderBy: {field: SIZE, direction: DESC}) {
                             totalSize edges { size node { name } }
@@ -128,6 +151,13 @@ class GithubService
                 $end = strpos($query, '# HEALTH_END');
                 if ($start !== false && $end !== false) {
                     $query = substr_replace($query, '', $start, $end - $start + strlen('# HEALTH_END'));
+                }
+            }
+            if (! $includeRadar) {
+                $start = strpos($query, '# RADAR_START');
+                $end = strpos($query, '# RADAR_END');
+                if ($start !== false && $end !== false) {
+                    $query = substr_replace($query, '', $start, $end - $start + strlen('# RADAR_END'));
                 }
             }
             if (! $includeReadme) {
@@ -152,6 +182,7 @@ class GithubService
                 ...$this->fields($repo, ['id', 'name', 'nameWithOwner', 'description', 'stargazerCount', 'forkCount', 'url', 'homepageUrl', 'issues', 'watchers', 'owner', 'defaultBranchRef', 'isFork', 'isArchived', 'updatedAt', 'pushedAt', 'licenseInfo', 'latestRelease']),
                 'languages' => $languages,
                 'health' => $includeHealth ? RepositoryHealth::calculate($repo, time()) : null,
+                'radar' => $includeRadar ? ContributionRadar::calculate($repo, time()) : null,
                 'observedAt' => now()->utc()->toIso8601String(),
                 'object' => is_string($readme) ? ['text' => mb_strcut($readme, 0, 65536, 'UTF-8')] : null,
             ];

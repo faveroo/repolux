@@ -1,0 +1,14 @@
+# Contribution Radar
+
+Optional on repository detail and comparison. The ordinary repository and Repository Health-only flows do not query contribution activity. When enabled, the existing visibility guard and second public check still surround the fixed, parameterized GitHub query; no new network destination, credential scope, dependencies or persistence. A separate versioned cache key shares the existing 5-minute TTL, response/time/rate budget and upstream lock. Regular view is unchanged.
+
+## Evidence
+
+- Up to 30 PRs sorted by last update; 5 PR comments and 5 submitted-review observations per PR. This is a bounded sample, not an exhaustive activity database.
+- The 90-day window ends at UTC collection time. Response cohort consists of observed PRs created within this window, with a known User author not identified as a bot. Response is the earliest observed comment or submitted review from a different known User not identified as a bot. The median uses only PRs with observed responses and counts those where other comments/reviews may be missing. An incomplete page, unidentifiable participant, or malformed timestamp with no observed response is inconclusive. Fully observed no-response PRs are shown separately. Recent PRs may have had little opportunity for response.
+- Acceptance percentage is merged / (merged + closed without merge), using current final states and final dates within the same 90 days for PRs with an eligible author. Still-open PRs do not enter this denominator. No observed completed PRs means unavailable. This is not an acceptance probability for new contributors, and includes maintainers and any automated human-shaped accounts not identifiable as bots. No personal score is calculated, and identities are never included in returned radar metrics.
+- The exact literal GitHub label `good first issue` is filtered among currently open issues, with at most 10 titles/numbers shown; count comes from the matching connection. The result is unavailable if issues are disabled, count/page is malformed, or no public evidence. An observed zero is distinct from unknown. The label does not guarantee availability, suitability, or ease; other labels/conventions are not inferred.
+- Both Repository Health and Contribution Radar can be requested together; the query remains bounded; the compare flow is sequential and stops when upstream quota is reached.
+- Metrics tell the user what to investigate, not whom to rate or which repository is inherently best. Public project conditions can change within the cache lifetime.
+
+References: [GitHub PR fields](https://docs.github.com/en/graphql/reference/pulls), [GitHub repository fields](https://docs.github.com/en/graphql/reference/repos), [CHAOSS development responsiveness](https://www.chaoss.community/kb/metrics-model-development-responsiveness/) and [change request acceptance ratio](https://www.chaoss.community/kb/metric-change-request-acceptance-ratio/).

@@ -7,6 +7,7 @@ import {
     CircleDot,
     GitCommitHorizontal,
 } from 'lucide-react';
+import { ContributionRadarPanel } from '@/components/ContributionRadar';
 import {
     ExplorerShell,
     dateLabel,
@@ -118,10 +119,28 @@ export default function Repository() {
                     </p>
                     <Link
                         className="secondary"
-                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&health=1`}
+                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&health=1${repo.radar ? '&radar=1' : ''}`}
                         preserveScroll
                     >
                         Analisar saúde
+                    </Link>
+                </section>
+            )}
+            {repo.radar ? (
+                <ContributionRadarPanel radar={repo.radar} repoUrl={gitUrl} />
+            ) : (
+                <section className="panel my-5">
+                    <h2>Radar de contribuição</h2>
+                    <p className="muted mt-2 mb-3 text-sm">
+                        Descubra como os PRs recebem respostas e são encerrados,
+                        e encontre issues para começar.
+                    </p>
+                    <Link
+                        className="secondary"
+                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&radar=1${repo.health ? '&health=1' : ''}`}
+                        preserveScroll
+                    >
+                        Analisar contribuições
                     </Link>
                 </section>
             )}
