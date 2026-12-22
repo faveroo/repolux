@@ -14,6 +14,7 @@ import {
     pathSegment,
     publicUrl,
 } from '@/components/ExplorerShell';
+import { RepositoryHealthPanel } from '@/components/RepositoryHealth';
 import { Readme } from '@/components/Readme';
 import { getLangColor } from '@/lib/colors';
 import type { RepositoryType } from '@/types';
@@ -106,6 +107,23 @@ export default function Repository() {
                     </div>
                 ))}
             </section>
+            {repo.health ? (
+                <RepositoryHealthPanel health={repo.health} />
+            ) : (
+                <section className="panel my-5">
+                    <h2>Saúde do repositório</h2>
+                    <p className="muted mt-2 mb-3 text-sm">
+                        Analise manutenção, respostas da comunidade e concentração de contribuições com dados públicos.
+                    </p>
+                    <Link
+                        className="secondary"
+                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&health=1`}
+                        preserveScroll
+                    >
+                        Analisar saúde
+                    </Link>
+                </section>
+            )}
             <div className="detail-layout">
                 <Readme
                     text={repo.object?.text ?? null}

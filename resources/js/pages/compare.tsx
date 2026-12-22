@@ -2,8 +2,15 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ExplorerShell, numberLabel } from '@/components/ExplorerShell';
+import {
+    HealthMethodology,
+    HealthMetricValues,
+    healthMetrics,
+} from '@/components/RepositoryHealth';
+import type { RepositoryHealth } from '@/types';
 
 type Evidence = {
+    health?: RepositoryHealth | null;
     stars: number | null;
     forks: number | null;
     openIssues: number | null;
@@ -26,6 +33,7 @@ type Props = {
     requested: string[];
     results: Result[];
     inputError: string | null;
+    healthRequested?: boolean;
 };
 
 function date(value: string | null, withTime = false) {
@@ -119,7 +127,13 @@ const fields: { label: string; render: (e: Evidence) => ReactNode }[] = [
     { label: 'Dados coletados em', render: (e) => date(e.observedAt, true) },
 ];
 
-export default function Compare({ requested, results, inputError }: Props) {
+export default function Compare({
+    requested,
+    results,
+    inputError,
+    healthRequested = false,
+}: Props) {
+    const [includeHealth, setIncludeHealth] = useState(healthRequested);
     const [inputs, setInputs] = useState(() =>
         [0, 1, 2].map((index) => requested[index] ?? ''),
     );
@@ -130,7 +144,7 @@ export default function Compare({ requested, results, inputError }: Props) {
         const repos = inputs.map((value) => value.trim()).filter(Boolean);
         router.get(
             '/compare',
-            { repos },
+            { repos, ...(includeHealth ? { health: '1' } : {}) },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -186,6 +200,14 @@ export default function Compare({ requested, results, inputError }: Props) {
                         </div>
                     ))}
                 </div>
+                <label className="mt-4 flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={includeHealth}
+                        onChange={(event) => setIncludeHealth(event.target.checked)}
+                    />
+                    Incluir análise de saúde (consulta ampliada)
+                </label>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
                         className="primary"
@@ -277,7 +299,21 @@ export default function Compare({ requested, results, inputError }: Props) {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {fields.map((field) => (
+                                    {(healthRequested
+                                        ? [
+                                              ...healthMetrics.map((field, metricIndex) => ({
+                                                  label: field.label,
+                                                  render: (e: Evidence) => (
+                                                      <HealthMetricValues
+                                                          health={e.health}
+                                                          metricIndex={metricIndex}
+                                                      />
+                                                  ),
+                                              })),
+                                              ...fields,
+                                          ]
+                                        : fields
+                                    ).map((field) => (
                                         <tr
                                             key={field.label}
                                             className="border-t border-current/15"
@@ -350,9 +386,9 @@ export default function Compare({ requested, results, inputError }: Props) {
                                 </tbody>
                             </table>
                         </div>
+                        {healthRequested && <HealthMethodology />}
                         <p className="muted mt-4 text-sm">
-                            As contagens de issues são o total aberto, não a
-                            taxa de resolução. Estrelas e forks não são
+                            O total de issues abertas não é uma taxa de resolução. Estrelas e forks não são
                             certificações. A atividade de pull requests não foi
                             coletada nesta consulta.
                         </p>
