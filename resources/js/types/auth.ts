@@ -1,23 +1,9 @@
-// export type User = {
-//     id: number;
-//     name: string;
-//     email: string;
-//     avatar?: string;
-//     email_verified_at: string | null;
-//     created_at: string;
-//     updated_at: string;
-//     [key: string]: unknown; // This allows for additional properties...
-// };
-
-// export type Auth = {
-//     user: User;
-// };
-
 export type PageProps = {
     user: {
+        __typename?: "User" | "Organization",
         login: string,
-        name: string,
-        avatarUrl: string,
+        name: string | null,
+        avatarUrl: string | null,
         company?: string,
         location?: string,
         bio?: string,
@@ -39,19 +25,24 @@ export type PageProps = {
                 avatarUrl: string,
                 url: string
             }[]
-        },
+        } | null,
         createdAt?: string
     },
 }
 
-type Repos = {
+export type RepositoryEvidence = {
+    isFork?: boolean; isArchived?: boolean; updatedAt?: string | null; pushedAt?: string | null;
+    licenseInfo?: {spdxId: string | null; name: string} | null; forkCount?: number;
+};
+
+export type Repos = RepositoryEvidence & {
     id: number,
     name: string,
     url: string,
-    description: string,
+    description: string | null,
     primaryLanguage: {
         name: string
-    },
+    } | null,
     stargazerCount: number,
     owner: {
         login: string,
@@ -60,7 +51,7 @@ type Repos = {
 }
 
 export type RepositoryType = {
-    repo: {
+    repo: (RepositoryEvidence & {
         id: number;
         name: string;
         nameWithOwner: string;
@@ -83,14 +74,16 @@ export type RepositoryType = {
                     totalCount: number
                 }
             }
-        };
+        } | null;
         latest_branch: string;
         owner: {
             login: string;
         };
         object: {
             text: string | null;
-        };
-    };
+        } | null;
+    }) | null;
     searchedUser?: string
 }
+
+export type Auth = { user?: unknown };

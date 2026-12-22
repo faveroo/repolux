@@ -1,73 +1,17 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import { BookOpen } from 'lucide-react';
 
-interface Readme {
-    text: string|null
+export function safeMarkdownUrl(value: string, base: string) {
+    try {
+        const url = new URL(value, base);
+        return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    } catch { return ''; }
 }
-
-
-
-export function Readme({ text }: Readme) {
-    const [open, setOpen] = useState(false);
-   
-    return (
-        <div className={`text-white mt-2`}>
-            <button
-                onClick={() => setOpen(!open)}
-                className="flex gap-2 items-center justify-center p-2 w-full hover:cursor-pointer border border-zinc-800"
-            >
-                <h2 className="text-md font-semibold">
-                    README
-                </h2>
-
-                <ChevronDown
-                    className={`transition-transform duration-300 ${
-                        open ? 'rotate-180' : ''
-                    }`}
-                />
-            </button>
-
-            <AnimatePresence mode='wait'>
-                {open && (
-                    <>
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{
-                                height: { duration: 0.3 },
-                                opacity: { duration: 0.2 }
-                            }}
-                            className="overflow-hidden"
-                        >
-                            <motion.div
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="prose prose-invert max-w-none gap-3 max-h-90 overflow-y-auto p-2 border-x border-b border-zinc-800"
-                            >
-                                <ReactMarkdown
-                                    remarkPlugins={[remarkGfm]}
-                                    rehypePlugins={[rehypeRaw]}
-                                    components={{
-                                        img: ({ ...props }) => (
-                                            <img
-                                                {...props}
-                                                className="inline-block mr-1 my-0"
-                                            />
-                                        ),
-                                    }}
-                                >
-                                    {text}
-                                </ReactMarkdown>
-                            </motion.div>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
-        </div>
-    );
+export function Readme({ text, baseUrl }: { text: string | null; baseUrl: string }) {
+    return <section className="panel readme"><header className="panel-header"><h2><BookOpen size={19} aria-hidden="true"/> README</h2><span className="muted">Visualização segura</span></header><div className="readme-body prose prose-invert max-w-none">
+        <p className="readme-note">HTML e imagens externas não são carregados. Consulte o GitHub para ver a versão original.</p>
+        {text ? <ReactMarkdown skipHtml remarkPlugins={[remarkGfm]} urlTransform={(url) => safeMarkdownUrl(url, baseUrl)} components={{ img: ({ alt }) => <span className="muted">[Imagem: {alt || 'sem descrição'}]</span>, a: ({ href, children }) => href ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <span>{children}</span> }}>{text.slice(0, 120_000)}</ReactMarkdown> : <p>Nenhum README disponível.</p>}
+        {text && text.length > 120_000 && <p className="muted">Prévia limitada a 120.000 caracteres.</p>}
+    </div></section>;
 }
