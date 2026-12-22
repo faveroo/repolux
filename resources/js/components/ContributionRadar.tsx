@@ -111,7 +111,7 @@ export function RadarCoverage({ radar }: { radar: ContributionRadar }) {
         <p className="muted mt-2 text-xs">
             {metric(radar.pullsObserved)} de {metric(radar.pullsTotal)} PRs
             observados{radar.pullsPartial ? ' · amostra parcial' : ''}.{' '}
-            {radar.authorsExcluded} autores excluídos na amostra ·{' '}
+            {radar.authorsExcluded} PRs com autor excluído ·{' '}
             {radar.invalidPulls} registros inválidos.
         </p>
     );

@@ -97,7 +97,7 @@ final class ContributionRadar
             'unanswered' => $pulls === null ? null : $unanswered,
             'responseUnknown' => $pulls === null ? null : $unknown,
             'starterTotal' => $starterAvailable ? $starterTotal : null,
-            'starterPartial' => ! $starterAvailable || ($starters['partial'] ?? true),
+            'starterPartial' => ! $starterAvailable || $starters['partial'],
             'starterIssues' => $starterAvailable ? $starterIssues : [],
         ];
     }
