@@ -1,89 +1,99 @@
 export type PageProps = {
     user: {
-        __typename?: "User" | "Organization",
-        login: string,
-        name: string | null,
-        avatarUrl: string | null,
-        company?: string,
-        location?: string,
-        bio?: string,
+        __typename?: 'User' | 'Organization';
+        login: string;
+        name: string | null;
+        avatarUrl: string | null;
+        company?: string;
+        location?: string;
+        bio?: string;
         followers: {
-            totalCount: number,
-        },
+            totalCount: number;
+        };
         following: {
-            totalCount: number,
-        },
+            totalCount: number;
+        };
         repositories: {
-            totalCount: number,
-        },
-        repos: Repos[],
+            totalCount: number;
+        };
+        repos: Repos[];
         organizations: {
-            totalCount: number,
+            totalCount: number;
             nodes: {
-                login: string,
-                name: string|null,
-                avatarUrl: string,
-                url: string
-            }[]
-        } | null,
-        createdAt?: string
-    },
-}
+                login: string;
+                name: string | null;
+                avatarUrl: string;
+                url: string;
+            }[];
+        } | null;
+        createdAt?: string;
+    };
+};
 
 export type RepositoryEvidence = {
-    isFork?: boolean; isArchived?: boolean; updatedAt?: string | null; pushedAt?: string | null;
-    licenseInfo?: {spdxId: string | null; name: string} | null; forkCount?: number;
+    isFork?: boolean;
+    isArchived?: boolean;
+    updatedAt?: string | null;
+    pushedAt?: string | null;
+    licenseInfo?: { spdxId: string | null; name: string } | null;
+    forkCount?: number;
 };
 
 export type Repos = RepositoryEvidence & {
-    id: number,
-    name: string,
-    url: string,
-    description: string | null,
+    id: number;
+    name: string;
+    url: string;
+    description: string | null;
     primaryLanguage: {
-        name: string
-    } | null,
-    stargazerCount: number,
+        name: string;
+    } | null;
+    stargazerCount: number;
     owner: {
-        login: string,
-        avatarUrl: string,
-    }
-}
+        login: string;
+        avatarUrl: string;
+    };
+};
 
 export type RepositoryType = {
-    repo: (RepositoryEvidence & {
-        id: number;
-        name: string;
-        nameWithOwner: string;
-        description: string | null;
-        languages: Record<string, number>;
-        stargazerCount: number;
-        forkCount: number;
-        watchers: {
-            totalCount: number
-        };
-        issues: {
-            totalCount: number
-        };
-        url: string;
-        homepageUrl: string | null;
-        defaultBranchRef: {
-            name: string;
-            target: {
-                history: {
-                    totalCount: number
-                }
-            }
-        } | null;
-        latest_branch: string;
-        owner: {
-            login: string;
-        };
-        object: {
-            text: string | null;
-        } | null;
-    }) | null;
-    searchedUser?: string
-}
+    repo:
+        | (RepositoryEvidence & {
+              id: number;
+              name: string;
+              nameWithOwner: string;
+              description: string | null;
+              languages: Record<string, number>;
+              stargazerCount: number;
+              forkCount: number;
+              watchers: {
+                  totalCount: number;
+              };
+              issues: {
+                  totalCount: number;
+              };
+              url: string;
+              homepageUrl: string | null;
+              defaultBranchRef: {
+                  name: string;
+                  target: {
+                      history: {
+                          totalCount: number;
+                      };
+                  };
+              } | null;
+              latest_branch: string;
+              latestRelease?: {
+                  tagName: string;
+                  publishedAt: string | null;
+              } | null;
+              owner: {
+                  login: string;
+              };
+              object: {
+                  text: string | null;
+              } | null;
+          })
+        | null;
+    searchedUser?: string;
+};
 
 export type Auth = { user?: unknown };

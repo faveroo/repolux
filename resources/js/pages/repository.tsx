@@ -1,22 +1,215 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight, GitBranch, GitFork, Star, CircleDot, GitCommitHorizontal } from 'lucide-react';
+import {
+    ArrowUpRight,
+    GitBranch,
+    GitFork,
+    Star,
+    CircleDot,
+    GitCommitHorizontal,
+} from 'lucide-react';
 import type { RepositoryType } from '@/types';
-import { ExplorerShell, dateLabel, numberLabel, pathSegment, publicUrl } from '@/components/ExplorerShell';
+import {
+    ExplorerShell,
+    dateLabel,
+    numberLabel,
+    pathSegment,
+    publicUrl,
+} from '@/components/ExplorerShell';
 import { Readme } from '@/components/Readme';
 import { getLangColor } from '@/lib/colors';
 
 export default function Repository() {
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
-    if (!repo) return <ExplorerShell><Head title="Repositório indisponível"/><div className="panel empty"><h1>Repositório indisponível</h1><p>Não foi possível obter os dados deste projeto.</p><Link href="/" className="primary">Nova busca</Link></div></ExplorerShell>;
-    const searchedUser = props.searchedUser && /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(props.searchedUser) ? props.searchedUser : repo.owner.login;
-    const gitUrl = publicUrl(repo.url,'github.com') || `https://github.com/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}`;
+    if (!repo)
+        return (
+            <ExplorerShell>
+                <Head title="Repositório indisponível" />
+                <div className="panel empty">
+                    <h1>Repositório indisponível</h1>
+                    <p>Não foi possível obter os dados deste projeto.</p>
+                    <Link href="/" className="primary">
+                        Nova busca
+                    </Link>
+                </div>
+            </ExplorerShell>
+        );
+    const searchedUser =
+        props.searchedUser &&
+        /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(
+            props.searchedUser,
+        )
+            ? props.searchedUser
+            : repo.owner.login;
+    const gitUrl =
+        publicUrl(repo.url, 'github.com') ||
+        `https://github.com/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}`;
     const homepage = publicUrl(repo.homepageUrl);
-    const langs = Object.entries(repo.languages ?? {}).filter(([,percent])=>Number.isFinite(percent) && percent >= 0 && percent <= 100).sort((a,b)=>b[1]-a[1]);
-    const metrics = [{ label:'Estrelas',value:repo.stargazerCount,Icon:Star },{label:'Forks',value:repo.forkCount,Icon:GitFork},{label:'Issues',value:repo.issues?.totalCount,Icon:CircleDot},{label:'Commits na branch padrão',value:repo.defaultBranchRef?.target?.history?.totalCount,Icon:GitCommitHorizontal}];
-    return <ExplorerShell><Head title={repo.nameWithOwner}/><p className="breadcrumb"><Link href="/">Explorar</Link><span>/</span><Link href={`/users/${pathSegment(searchedUser)}`}>{searchedUser}</Link><span>/</span> Repositório</p>
-        <header className="repo-detail-heading"><div><p className="handle">{repo.owner.login} /</p><h1>{repo.name}</h1><p className="bio">{repo.description || 'Sem descrição fornecida.'}</p></div><a className="primary" href={gitUrl} target="_blank" rel="noopener noreferrer">Abrir no GitHub <ArrowUpRight size={17} aria-hidden="true"/></a></header>
-        <section className="metrics-strip" aria-label="Indicadores do repositório">{metrics.map(({label,value,Icon})=><div key={label}><Icon size={17} aria-hidden="true"/><strong>{numberLabel(value)}</strong><small>{label}</small></div>)}</section>
-        <div className="detail-layout"><Readme text={repo.object?.text ?? null} baseUrl={gitUrl + '/blob/' + pathSegment(repo.defaultBranchRef?.name ?? 'main') + '/README.md'}/><aside className="detail-aside"><section className="panel"><h2>Sobre o projeto</h2><dl><dt>Situação</dt><dd>{repo.isArchived ? "Arquivado" : repo.isArchived === false ? "Não arquivado" : "Não informada"}{repo.isFork ? " · Fork" : ""}</dd><dt>Licença</dt><dd>{repo.licenseInfo?.spdxId || repo.licenseInfo?.name || "Não informada"}</dd><dt>Último push</dt><dd>{dateLabel(repo.pushedAt)}</dd><dt>Metadados atualizados</dt><dd>{dateLabel(repo.updatedAt)}</dd><dt>Branch padrão</dt><dd className="icon-text"><GitBranch size={16} aria-hidden="true"/>{repo.defaultBranchRef?.name ?? 'Não disponível'}</dd><dt>Branch da última atividade</dt><dd>{repo.latest_branch || 'Não disponível'}</dd></dl>{homepage && <a className="secondary" href={homepage} target="_blank" rel="noopener noreferrer">Site do projeto <ArrowUpRight size={15} aria-hidden="true"/></a>}</section><section className="panel"><h2>Linguagens</h2><p className="muted text-xs mb-3">Principais linguagens por proporção dos bytes; a lista pode ser parcial.</p>{langs.length ? <><div className="language-bar" aria-hidden="true">{langs.map(([lang,percent])=><span key={lang} className={getLangColor(lang)} style={{flexBasis:`${percent}%`}}/>)}</div><ul className="language-list">{langs.map(([lang,percent])=><li key={lang}><span className={`language-dot ${getLangColor(lang)}`}/><span>{lang}</span><span>{new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(percent)}%</span></li>)}</ul></> : <p className="muted">Sem dados de linguagens.</p>}</section></aside></div>
-    </ExplorerShell>;
+    const langs = Object.entries(repo.languages ?? {})
+        .filter(
+            ([, percent]) =>
+                Number.isFinite(percent) && percent >= 0 && percent <= 100,
+        )
+        .sort((a, b) => b[1] - a[1]);
+    const metrics = [
+        { label: 'Estrelas', value: repo.stargazerCount, Icon: Star },
+        { label: 'Forks', value: repo.forkCount, Icon: GitFork },
+        { label: 'Issues', value: repo.issues?.totalCount, Icon: CircleDot },
+        {
+            label: 'Commits na branch padrão',
+            value: repo.defaultBranchRef?.target?.history?.totalCount,
+            Icon: GitCommitHorizontal,
+        },
+    ];
+    return (
+        <ExplorerShell>
+            <Head title={repo.nameWithOwner} />
+            <p className="breadcrumb">
+                <Link href="/">Explorar</Link>
+                <span>/</span>
+                <Link href={`/users/${pathSegment(searchedUser)}`}>
+                    {searchedUser}
+                </Link>
+                <span>/</span> Repositório
+            </p>
+            <header className="repo-detail-heading">
+                <div>
+                    <p className="handle">{repo.owner.login} /</p>
+                    <h1>{repo.name}</h1>
+                    <p className="bio">
+                        {repo.description || 'Sem descrição fornecida.'}
+                    </p>
+                </div>
+                <a
+                    className="primary"
+                    href={gitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Abrir no GitHub{' '}
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+            </header>
+            <section
+                className="metrics-strip"
+                aria-label="Indicadores do repositório"
+            >
+                {metrics.map(({ label, value, Icon }) => (
+                    <div key={label}>
+                        <Icon size={17} aria-hidden="true" />
+                        <strong>{numberLabel(value)}</strong>
+                        <small>{label}</small>
+                    </div>
+                ))}
+            </section>
+            <div className="detail-layout">
+                <Readme
+                    text={repo.object?.text ?? null}
+                    baseUrl={
+                        gitUrl +
+                        '/blob/' +
+                        pathSegment(repo.defaultBranchRef?.name ?? 'main') +
+                        '/README.md'
+                    }
+                />
+                <aside className="detail-aside">
+                    <section className="panel">
+                        <h2>Sobre o projeto</h2>
+                        <dl>
+                            <dt>Situação</dt>
+                            <dd>
+                                {repo.isArchived
+                                    ? 'Arquivado'
+                                    : repo.isArchived === false
+                                      ? 'Não arquivado'
+                                      : 'Não informada'}
+                                {repo.isFork ? ' · Fork' : ''}
+                            </dd>
+                            <dt>Licença</dt>
+                            <dd>
+                                {repo.licenseInfo?.spdxId ||
+                                    repo.licenseInfo?.name ||
+                                    'Não informada'}
+                            </dd>
+                            <dt>Último release publicado</dt>
+                            <dd>
+                                {repo.latestRelease
+                                    ? repo.latestRelease.tagName +
+                                      ' · ' +
+                                      dateLabel(repo.latestRelease.publishedAt)
+                                    : 'Não informado'}
+                            </dd>
+                            <dt>Último push</dt>
+                            <dd>{dateLabel(repo.pushedAt)}</dd>
+                            <dt>Metadados atualizados</dt>
+                            <dd>{dateLabel(repo.updatedAt)}</dd>
+                            <dt>Branch padrão</dt>
+                            <dd className="icon-text">
+                                <GitBranch size={16} aria-hidden="true" />
+                                {repo.defaultBranchRef?.name ??
+                                    'Não disponível'}
+                            </dd>
+                            <dt>Branch da última atividade</dt>
+                            <dd>{repo.latest_branch || 'Não disponível'}</dd>
+                        </dl>
+                        {homepage && (
+                            <a
+                                className="secondary"
+                                href={homepage}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Site do projeto{' '}
+                                <ArrowUpRight size={15} aria-hidden="true" />
+                            </a>
+                        )}
+                    </section>
+                    <section className="panel">
+                        <h2>Linguagens</h2>
+                        <p className="muted mb-3 text-xs">
+                            Principais linguagens por proporção dos bytes; a
+                            lista pode ser parcial.
+                        </p>
+                        {langs.length ? (
+                            <>
+                                <div
+                                    className="language-bar"
+                                    aria-hidden="true"
+                                >
+                                    {langs.map(([lang, percent]) => (
+                                        <span
+                                            key={lang}
+                                            className={getLangColor(lang)}
+                                            style={{ flexBasis: `${percent}%` }}
+                                        />
+                                    ))}
+                                </div>
+                                <ul className="language-list">
+                                    {langs.map(([lang, percent]) => (
+                                        <li key={lang}>
+                                            <span
+                                                className={`language-dot ${getLangColor(lang)}`}
+                                            />
+                                            <span>{lang}</span>
+                                            <span>
+                                                {new Intl.NumberFormat(
+                                                    'pt-BR',
+                                                    {
+                                                        maximumFractionDigits: 2,
+                                                    },
+                                                ).format(percent)}
+                                                %
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        ) : (
+                            <p className="muted">Sem dados de linguagens.</p>
+                        )}
+                    </section>
+                </aside>
+            </div>
+        </ExplorerShell>
+    );
 }
