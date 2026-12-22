@@ -26,3 +26,10 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Runtime secrets (only .env.example is tracked)
+.env.*
+!.env.example
+*.pem
+*.key
+/secrets/
