@@ -99,3 +99,19 @@ test('health opt-in reaches bounded comparison and returns aggregate evidence', 
         ->where('results.0.evidence.health.issuesPartial', true)
         ->where('results.1.evidence.health', null)->etc());
 });
+
+test('radar can be opted into independently of repository health', function () {
+    $github = $this->mock(GithubService::class);
+    $github->shouldReceive('getRepository')->once()->with('a', 'one', false, false, true)->andReturn([
+        'radar' => ['acceptancePercent' => 50.0, 'pullsPartial' => true],
+    ]);
+    $github->shouldReceive('getRepository')->once()->with('b', 'two', false, false, true)->andReturn(['radar' => null]);
+
+    $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two'], 'radar' => '1']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('radarRequested', true)
+        ->where('healthRequested', false)
+        ->where('results.0.evidence.radar.acceptancePercent', 50)
+        ->where('results.0.evidence.radar.pullsPartial', true)
+        ->where('results.1.evidence.radar', null)->etc());
+});
