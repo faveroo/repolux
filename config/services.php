@@ -37,7 +37,7 @@ return [
 
     'github' => [
         'url' => 'https://api.github.com/',
-        'token' => env('GITHUB_TOKEN', env('GITHUB_TOKEN_PRIMARY')),
+        'token' => env('REPOLUX_GITHUB_TOKEN', env('GITHUB_TOKEN', env('GITHUB_TOKEN_PRIMARY'))),
     ],
 
 ];
