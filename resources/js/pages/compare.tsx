@@ -29,9 +29,16 @@ type Props = {
 };
 
 function date(value: string | null, withTime = false) {
-    if (!value) return 'Não informado';
+    if (!value) {
+        return 'Não informado';
+    }
+
     const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return 'Não informado';
+
+    if (Number.isNaN(parsed.getTime())) {
+        return 'Não informado';
+    }
+
     return (
         new Intl.DateTimeFormat('pt-BR', {
             dateStyle: 'medium',
