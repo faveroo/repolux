@@ -763,3 +763,140 @@ input {
     color: var(--muted);
     opacity: 1;
 }
+
+/* Comparison: categorical project colours, direct labels, and zero-based bars. */
+.comparison-visuals {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1.25rem;
+    min-width: 0;
+}
+.comparison-visual-header .eyebrow {
+    margin-bottom: 0.4rem;
+}
+.comparison-explanation {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-top: 0.55rem;
+}
+.comparison-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-block: 1rem;
+}
+.comparison-legend li {
+    display: grid;
+    min-width: 0;
+    max-width: 100%;
+    gap: 0.25rem;
+}
+.comparison-project-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    min-width: 0;
+    font-size: 0.82rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+.comparison-swatch {
+    flex: none;
+    height: 0.65rem;
+    width: 0.65rem;
+    margin-block-start: 0.25rem;
+    border-radius: 2px;
+}
+.comparison-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+.comparison-chart {
+    min-width: 0;
+    padding: clamp(0.9rem, 2.4vw, 1.4rem);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.comparison-chart-wide {
+    grid-column: 1 / -1;
+}
+.comparison-chart-rows,
+.comparison-issue-groups {
+    list-style: none;
+    margin-block: 1.15rem 0.5rem;
+    padding: 0;
+    display: grid;
+    gap: 0.9rem;
+}
+.comparison-chart-rows > li,
+.comparison-issue-groups > li {
+    display: grid;
+    min-width: 0;
+    gap: 0.35rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.65rem;
+}
+.comparison-issue-groups {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+}
+.comparison-bar {
+    min-width: 0;
+    display: grid;
+    gap: 0.3rem;
+}
+.comparison-bar-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+}
+.comparison-bar-value strong {
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+.comparison-bar-track,
+.comparison-bar-missing {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    height: 0.6rem;
+    border-radius: 4px;
+}
+.comparison-bar-missing {
+    border: 1px dashed var(--muted);
+}
+.comparison-context {
+    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+.comparison-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.4rem;
+    font-size: 0.7rem;
+}
+.comparison-details > summary {
+    display: list-item;
+    cursor: pointer;
+    min-height: 44px;
+    padding-block: 0.75rem;
+    font-weight: 650;
+    color: var(--accent);
+}
+@media (max-width: 640px) {
+    .comparison-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

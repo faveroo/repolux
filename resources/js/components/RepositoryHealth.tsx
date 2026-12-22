@@ -6,11 +6,11 @@ const metric = (value: number | null, unit = '') =>
 
 export const healthMetrics = [
     {
-        label: 'Issues observadas abertas / encerradas (90 dias)',
+        label: 'Criações / encerramentos encontrados (90 dias)',
         value: (h: RepositoryHealth) =>
             metric(h.opened) + ' / ' + metric(h.closed),
         context: (h: RepositoryHealth) =>
-            `${metric(h.issuesObserved)} de ${metric(h.issuesTotal)} issues observadas${h.issuesPartial ? ' · amostra parcial' : ''}`,
+            `${metric(h.issuesObserved)} de ${metric(h.issuesTotal)} issues consultadas${h.issuesPartial ? ' · amostra parcial' : ''}`,
     },
     {
         label: 'Saldo de issues observadas',
@@ -18,8 +18,8 @@ export const healthMetrics = [
             h.net !== null && h.net > 0 ? '+' + metric(h.net) : metric(h.net),
         context: (h: RepositoryHealth) =>
             h.issuesPartial
-                ? 'Parcial · abertas menos encerradas'
-                : 'Abertas menos encerradas',
+                ? 'Parcial · criações menos encerramentos; não é o backlog'
+                : 'Criações menos encerramentos; não é o backlog',
     },
     {
         label: 'Mediana até conclusão',
