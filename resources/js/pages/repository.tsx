@@ -1,128 +1,217 @@
-import { Head, usePage } from '@inertiajs/react';
-import { Link } from '@inertiajs/react';
-import { CiStar } from "react-icons/ci";
-import { FaArrowLeft } from "react-icons/fa";
-import { getLangColor } from '@/lib/colors';
-import { truncateNumber, capitalize } from '@/lib/utils';
-import type { RepositoryType } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    ArrowUpRight,
+    GitBranch,
+    GitFork,
+    Star,
+    CircleDot,
+    GitCommitHorizontal,
+} from 'lucide-react';
+import {
+    ExplorerShell,
+    dateLabel,
+    numberLabel,
+    pathSegment,
+    publicUrl,
+} from '@/components/ExplorerShell';
 import { Readme } from '@/components/Readme';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
-
-
+import { getLangColor } from '@/lib/colors';
+import type { RepositoryType } from '@/types';
 
 export default function Repository() {
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
-    const searchedUser = props.searchedUser ? props.searchedUser : repo.owner.login;
 
     if (!repo) {
         return (
-            <div className="min-h-screen bg-[#FDFDFC] p-3 text-white lg:p-5 dark:bg-[#0a0a0a] flex items-center justify-center">
-                <p className="text-3xl">Repository not found</p>
-            </div>
+            <ExplorerShell>
+                <Head title="Repositório indisponível" />
+                <div className="panel empty">
+                    <h1>Repositório indisponível</h1>
+                    <p>Não foi possível obter os dados deste projeto.</p>
+                    <Link href="/" className="primary">
+                        Nova busca
+                    </Link>
+                </div>
+            </ExplorerShell>
         );
     }
 
+    const searchedUser =
+        props.searchedUser &&
+        /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(
+            props.searchedUser,
+        )
+            ? props.searchedUser
+            : repo.owner.login;
+    const gitUrl =
+        publicUrl(repo.url, 'github.com') ||
+        `https://github.com/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}`;
+    const homepage = publicUrl(repo.homepageUrl);
+    const langs = Object.entries(repo.languages ?? {})
+        .filter(
+            ([, percent]) =>
+                Number.isFinite(percent) && percent >= 0 && percent <= 100,
+        )
+        .sort((a, b) => b[1] - a[1]);
+    const metrics = [
+        { label: 'Estrelas', value: repo.stargazerCount, Icon: Star },
+        { label: 'Forks', value: repo.forkCount, Icon: GitFork },
+        { label: 'Issues', value: repo.issues?.totalCount, Icon: CircleDot },
+        {
+            label: 'Commits na branch padrão',
+            value: repo.defaultBranchRef?.target?.history?.totalCount,
+            Icon: GitCommitHorizontal,
+        },
+    ];
+
     return (
-        <>
-            <Head title={`${capitalize(searchedUser)} - ${repo.name}`} />
-            <div className="min-h-screen bg-[#FDFDFC] p-3 text-[#1b1b18] lg:p-5 dark:bg-[#0a0a0a]">
-                <div className="text-white mb-6">
-                    <Link href={`/users/${searchedUser}`} className='flex gap-2 items-center w-fit hover:text-gray-300'>
-                        <FaArrowLeft /> Back to Profile
-                    </Link>
+        <ExplorerShell>
+            <Head title={repo.nameWithOwner} />
+            <p className="breadcrumb">
+                <Link href="/">Explorar</Link>
+                <span>/</span>
+                <Link href={`/users/${pathSegment(searchedUser)}`}>
+                    {searchedUser}
+                </Link>
+                <span>/</span> Repositório
+            </p>
+            <header className="repo-detail-heading">
+                <div>
+                    <p className="handle">{repo.owner.login} /</p>
+                    <h1>{repo.name}</h1>
+                    <p className="bio">
+                        {repo.description || 'Sem descrição fornecida.'}
+                    </p>
                 </div>
-                <div className="flex flex-col opacity-100 transition-opacity duration-750 gap-1 lg:grow starting:opacity-0 max-w-6xl max-h-max mx-auto">
-                    <div className="flex flex-col border border-zinc-800 rounded p-3">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-                            <h1 className="text-3xl text-white font-medium break-all">
-                                <a 
-                                    href={repo.url}
-                                    className='hover:underline'
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    {repo.nameWithOwner}
-                                </a>
-                            </h1>
-                            <div className="flex flex-wrap gap-4 text-white text-sm">
-                                <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <CiStar className="text-yellow-400 text-lg" />
-                                    <span>{truncateNumber(repo.stargazerCount)} stars</span>
-                                </div>
-                                <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.forkCount)} forks</span>
-                                </div>
-                                <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.issues.totalCount)} issues</span>
-                                </div>
-                                <div className="flex items-center gap-1 bg-zinc-800 px-3 py-1.5 rounded-full">
-                                    <span>{truncateNumber(repo.defaultBranchRef.target.history.totalCount)} commits</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-6">
-                            <h2 className="text-2xl text-white mb-2 ">About</h2>
-                            {repo.description ? (
-                                <p className="text-gray-400 text-lg leading-relaxed">
-                                    {repo.description}
-                                </p>
-                            ) : (
-                                <p className="text-gray-500 italic">
-                                    No description provided.
-                                </p>
-                            )}
-
-                            <div className="mt-4 text-sm text-gray-400 flex gap-6">
-                                <span>
-                                    Default: <strong>{repo.defaultBranchRef.name}</strong>
-                                </span>
-
-                                <span>
-                                    Latest activity: <strong>{repo.latest_branch}</strong>
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="flex gap-3 mt-8 py-4 px-2 border-t border-zinc-800">
-                            {Object.entries(repo.languages) && (
-                                <>
-                                    <div className="flex flex-wrap gap-2 w-full">
-                                        {Object.entries(repo.languages).map(([language, percentage]) => (
-                                            <span key={language} className={`px-3 py-1 text-sm font-medium rounded flex items-center ${getLangColor(language)}`}> 
-                                                {language} · {percentage}%
-                                            </span>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                            
-                            {repo.homepageUrl && (
-                                <div className="flex">
-                                    <a
-                                        href={repo.homepageUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="border border-zinc-700 text-white px-4 py-2 rounded font-medium hover:bg-zinc-800 transition-colors"
-                                    >
-                                        Homepage
-                                    </a>
-                                </div>
-                            )}
-                        </div>
-
-                        
-                        {repo.object && (
-                            <div>
-                                <Readme text={repo.object.text} />    
-                            </div>
-                        )}
+                <a
+                    className="primary"
+                    href={gitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Abrir no GitHub{' '}
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+            </header>
+            <section
+                className="metrics-strip"
+                aria-label="Indicadores do repositório"
+            >
+                {metrics.map(({ label, value, Icon }) => (
+                    <div key={label}>
+                        <Icon size={17} aria-hidden="true" />
+                        <strong>{numberLabel(value)}</strong>
+                        <small>{label}</small>
                     </div>
-                </div>
+                ))}
+            </section>
+            <div className="detail-layout">
+                <Readme
+                    text={repo.object?.text ?? null}
+                    baseUrl={
+                        gitUrl +
+                        '/blob/' +
+                        pathSegment(repo.defaultBranchRef?.name ?? 'main') +
+                        '/README.md'
+                    }
+                />
+                <aside className="detail-aside">
+                    <section className="panel">
+                        <h2>Sobre o projeto</h2>
+                        <dl>
+                            <dt>Situação</dt>
+                            <dd>
+                                {repo.isArchived
+                                    ? 'Arquivado'
+                                    : repo.isArchived === false
+                                      ? 'Não arquivado'
+                                      : 'Não informada'}
+                                {repo.isFork ? ' · Fork' : ''}
+                            </dd>
+                            <dt>Licença</dt>
+                            <dd>
+                                {repo.licenseInfo?.spdxId ||
+                                    repo.licenseInfo?.name ||
+                                    'Não informada'}
+                            </dd>
+                            <dt>Último release publicado</dt>
+                            <dd>
+                                {repo.latestRelease
+                                    ? repo.latestRelease.tagName +
+                                      ' · ' +
+                                      dateLabel(repo.latestRelease.publishedAt)
+                                    : 'Não informado'}
+                            </dd>
+                            <dt>Último push</dt>
+                            <dd>{dateLabel(repo.pushedAt)}</dd>
+                            <dt>Metadados atualizados</dt>
+                            <dd>{dateLabel(repo.updatedAt)}</dd>
+                            <dt>Branch padrão</dt>
+                            <dd className="icon-text">
+                                <GitBranch size={16} aria-hidden="true" />
+                                {repo.defaultBranchRef?.name ??
+                                    'Não disponível'}
+                            </dd>
+                        </dl>
+                        {homepage && (
+                            <a
+                                className="secondary"
+                                href={homepage}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Site do projeto{' '}
+                                <ArrowUpRight size={15} aria-hidden="true" />
+                            </a>
+                        )}
+                    </section>
+                    <section className="panel">
+                        <h2>Linguagens</h2>
+                        <p className="muted mb-3 text-xs">
+                            Principais linguagens por proporção dos bytes; a
+                            lista pode ser parcial.
+                        </p>
+                        {langs.length ? (
+                            <>
+                                <div
+                                    className="language-bar"
+                                    aria-hidden="true"
+                                >
+                                    {langs.map(([lang, percent]) => (
+                                        <span
+                                            key={lang}
+                                            className={getLangColor(lang)}
+                                            style={{ flexBasis: `${percent}%` }}
+                                        />
+                                    ))}
+                                </div>
+                                <ul className="language-list">
+                                    {langs.map(([lang, percent]) => (
+                                        <li key={lang}>
+                                            <span
+                                                className={`language-dot ${getLangColor(lang)}`}
+                                            />
+                                            <span>{lang}</span>
+                                            <span>
+                                                {new Intl.NumberFormat(
+                                                    'pt-BR',
+                                                    {
+                                                        maximumFractionDigits: 2,
+                                                    },
+                                                ).format(percent)}
+                                                %
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        ) : (
+                            <p className="muted">Sem dados de linguagens.</p>
+                        )}
+                    </section>
+                </aside>
             </div>
-        </>
+        </ExplorerShell>
     );
 }

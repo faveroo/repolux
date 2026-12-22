@@ -1,46 +1,107 @@
-import { Head } from '@inertiajs/react';
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
+import { ArrowRight, BookOpen, Search, Users } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { ExplorerShell } from '@/components/ExplorerShell';
 
 export default function Main() {
-    const { data, setData, post, errors, } = useForm({
-        username: ''
+    const { data, setData, post, errors, processing } = useForm({
+        username: '',
     });
-    function handleSubmit(e: React.SubmitEvent) {
-        e.preventDefault();
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
         post('/search');
     }
 
     return (
-        <>
-            <Head title="Main" />
-            <div className="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]">
-                <div className="flex flex-col w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <span className="text-white text-2xl tracking-wider uppercase">Github - Profiles</span>
-                    <div className="">
-                        <form onSubmit={handleSubmit}>
-                            <div className="space-x-3 p-5">
+        <ExplorerShell>
+            <Head title="Explorar perfis" />
+            <section className="home-hero">
+                <div className="home-copy">
+                    <h1>
+                        Encontre projetos
+                        <br />
+                        no GitHub.
+                    </h1>
+                    <p>
+                        Encontre um perfil público do GitHub e explore seus
+                        projetos, linguagens e repositórios em um só lugar.
+                    </p>
+                    <form onSubmit={handleSubmit} className="search-form">
+                        <label htmlFor="username">Perfil ou repositório</label>
+                        <div className="search-controls">
+                            <div className="search-input">
+                                <Search size={20} aria-hidden="true" />
                                 <input
-                                    type="text"
+                                    id="username"
+                                    name="username"
                                     value={data.username}
-                                    onChange={e => setData('username', e.target.value)}
-                                    placeholder="Username"
-                                    className={`border border-white text-white rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-stone-500 transition-colors ${errors.username ? 'ring-2 ring-red-500' : ''}`}
+                                    onChange={(e) =>
+                                        setData('username', e.target.value)
+                                    }
+                                    required
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    maxLength={128}
+                                    placeholder="ex.: torvalds"
+                                    aria-invalid={!!errors.username}
+                                    aria-describedby={
+                                        errors.username
+                                            ? 'username-error'
+                                            : 'username-hint'
+                                    }
                                 />
-
-                                <button type='submit' className='bg-white p-3.5 rounded font-bold'>Pesquisar</button>
-
-                                <div className="mt-2">
-                                    {errors.username && (
-                                        <div className="text-red-500 text-sm mt-1 space-y-1">
-                                                <p>{errors.username}</p>
-                                        </div>
-                                    )}
-                                </div>
                             </div>
-                        </form>
+                            <button
+                                className="primary"
+                                disabled={processing}
+                                type="submit"
+                            >
+                                {processing ? 'Buscando…' : 'Explorar'}{' '}
+                                <ArrowRight size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+                        {errors.username ? (
+                            <p
+                                id="username-error"
+                                role="alert"
+                                className="error-text"
+                            >
+                                {errors.username}
+                            </p>
+                        ) : (
+                            <p id="username-hint" className="muted">
+                                Informe o login, owner/repo ou o link de um
+                                perfil ou repositório no GitHub.
+                            </p>
+                        )}
+                    </form>
+                </div>
+                <div className="home-index">
+                    <p className="eyebrow">O que você pode explorar</p>
+                    <div>
+                        <Users aria-hidden="true" />
+                        <span>
+                            <strong>Perfis</strong>
+                            <small>Informações públicas e organizações.</small>
+                        </span>
+                    </div>
+                    <div>
+                        <BookOpen aria-hidden="true" />
+                        <span>
+                            <strong>Repositórios</strong>
+                            <small>Projetos, linguagens e documentação.</small>
+                        </span>
+                    </div>
+                    <div>
+                        <Search aria-hidden="true" />
+                        <span>
+                            <strong>Busca</strong>
+                            <small>Encontre os projetos que interessam.</small>
+                        </span>
                     </div>
                 </div>
-            </div>
-        </>
+            </section>
+        </ExplorerShell>
     );
 }

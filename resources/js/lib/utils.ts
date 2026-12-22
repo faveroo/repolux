@@ -8,9 +8,11 @@ export function cn(...inputs: ClassValue[]) {
 
 export function truncateNumber(num: number) {
     return new Intl.NumberFormat('en-US', {
-    notation: 'compact',
-    compactDisplay: 'short'
-  }).format(num).toLowerCase();
+        notation: 'compact',
+        compactDisplay: 'short',
+    })
+        .format(num)
+        .toLowerCase();
 }
 
 export function capitalize(str: string): string {
