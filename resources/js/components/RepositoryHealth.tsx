@@ -106,6 +106,7 @@ export function HealthMetricValues({
     }
 
     const field = healthMetrics[metricIndex];
+
     return (
         <>
             <strong>{field.value(health)}</strong>

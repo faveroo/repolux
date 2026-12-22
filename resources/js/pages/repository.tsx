@@ -14,8 +14,8 @@ import {
     pathSegment,
     publicUrl,
 } from '@/components/ExplorerShell';
-import { RepositoryHealthPanel } from '@/components/RepositoryHealth';
 import { Readme } from '@/components/Readme';
+import { RepositoryHealthPanel } from '@/components/RepositoryHealth';
 import { getLangColor } from '@/lib/colors';
 import type { RepositoryType } from '@/types';
 

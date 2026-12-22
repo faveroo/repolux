@@ -20,9 +20,10 @@ final class RepositoryHealth
         $invalidIssues = false;
 
         foreach ($issues as $issue) {
+            $state = $issue['state'] ?? null;
             $created = self::date($issue['createdAt'] ?? null);
             $closure = self::date($issue['closedAt'] ?? null);
-            if ($created === null || ! in_array($issue['state'] ?? null, ['OPEN', 'CLOSED'], true) || (($issue['state'] ?? null) === 'CLOSED' && $closure === null)) {
+            if ($created === null || ! in_array($state, ['OPEN', 'CLOSED'], true) || ($state === 'CLOSED' && $closure === null)) {
                 $invalidIssues = true;
 
                 continue;
@@ -38,7 +39,7 @@ final class RepositoryHealth
                     $unknownResponse++;
                 }
             }
-            if (($issue['state'] ?? null) === 'CLOSED' && $closure !== null && $closure >= $cutoff && $closure <= $now) {
+            if ($state === 'CLOSED' && $closure !== null && $closure >= $cutoff && $closure <= $now) {
                 $closed++;
                 if (($issue['stateReason'] ?? null) === 'COMPLETED' && $created <= $closure) {
                     $durations[] = ($closure - $created) / 86400;
