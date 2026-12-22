@@ -1,15 +1,22 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import {
+    RadarCoverage,
+    RadarMethodology,
+    RadarMetricValues,
+    radarMetrics,
+} from '@/components/ContributionRadar';
 import { ExplorerShell, numberLabel } from '@/components/ExplorerShell';
 import {
     HealthMethodology,
     HealthMetricValues,
     healthMetrics,
 } from '@/components/RepositoryHealth';
-import type { RepositoryHealth } from '@/types';
+import type { ContributionRadar, RepositoryHealth } from '@/types';
 
 type Evidence = {
+    radar?: ContributionRadar | null;
     health?: RepositoryHealth | null;
     stars: number | null;
     forks: number | null;
@@ -33,6 +40,7 @@ type Props = {
     requested: string[];
     results: Result[];
     inputError: string | null;
+    radarRequested?: boolean;
     healthRequested?: boolean;
 };
 
@@ -131,8 +139,10 @@ export default function Compare({
     requested,
     results,
     inputError,
+    radarRequested = false,
     healthRequested = false,
 }: Props) {
+    const [includeRadar, setIncludeRadar] = useState(radarRequested);
     const [includeHealth, setIncludeHealth] = useState(healthRequested);
     const [inputs, setInputs] = useState(() =>
         [0, 1, 2].map((index) => requested[index] ?? ''),
@@ -144,7 +154,11 @@ export default function Compare({
         const repos = inputs.map((value) => value.trim()).filter(Boolean);
         router.get(
             '/compare',
-            { repos, ...(includeHealth ? { health: '1' } : {}) },
+            {
+                repos,
+                ...(includeHealth ? { health: '1' } : {}),
+                ...(includeRadar ? { radar: '1' } : {}),
+            },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -209,6 +223,16 @@ export default function Compare({
                         }
                     />
                     Incluir análise de saúde (consulta ampliada)
+                </label>
+                <label className="mt-4 flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={includeRadar}
+                        onChange={(event) =>
+                            setIncludeRadar(event.target.checked)
+                        }
+                    />
+                    Incluir radar de contribuição (consulta ampliada)
                 </label>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
@@ -301,9 +325,43 @@ export default function Compare({
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {(healthRequested
-                                        ? [
-                                              ...healthMetrics.map(
+                                    {[
+                                        ...(radarRequested
+                                            ? [
+                                                  {
+                                                      label: 'Cobertura de PRs',
+                                                      render: (e: Evidence) =>
+                                                          e.radar ? (
+                                                              <RadarCoverage
+                                                                  radar={
+                                                                      e.radar
+                                                                  }
+                                                              />
+                                                          ) : (
+                                                              'Não disponível'
+                                                          ),
+                                                  },
+                                                  ...radarMetrics.map(
+                                                      (field, metricIndex) => ({
+                                                          label: field.label,
+                                                          render: (
+                                                              e: Evidence,
+                                                          ) => (
+                                                              <RadarMetricValues
+                                                                  radar={
+                                                                      e.radar
+                                                                  }
+                                                                  metricIndex={
+                                                                      metricIndex
+                                                                  }
+                                                              />
+                                                          ),
+                                                      }),
+                                                  ),
+                                              ]
+                                            : []),
+                                        ...(healthRequested
+                                            ? healthMetrics.map(
                                                   (field, metricIndex) => ({
                                                       label: field.label,
                                                       render: (e: Evidence) => (
@@ -315,11 +373,10 @@ export default function Compare({
                                                           />
                                                       ),
                                                   }),
-                                              ),
-                                              ...fields,
-                                          ]
-                                        : fields
-                                    ).map((field) => (
+                                              )
+                                            : []),
+                                        ...fields,
+                                    ].map((field) => (
                                         <tr
                                             key={field.label}
                                             className="border-t border-current/15"
@@ -368,6 +425,38 @@ export default function Compare({
                                                                 Issues no GitHub
                                                             </a>
                                                         </li>
+                                                        {radarRequested && (
+                                                            <li>
+                                                                <a
+                                                                    className="underline"
+                                                                    href={source(
+                                                                        item.requested,
+                                                                        '/pulls',
+                                                                    )}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                >
+                                                                    PRs no
+                                                                    GitHub
+                                                                </a>
+                                                            </li>
+                                                        )}
+                                                        {radarRequested && (
+                                                            <li>
+                                                                <a
+                                                                    className="underline"
+                                                                    href={source(
+                                                                        item.requested,
+                                                                        '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
+                                                                    )}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                >
+                                                                    Issues para
+                                                                    começar
+                                                                </a>
+                                                            </li>
+                                                        )}
                                                         <li>
                                                             <a
                                                                 className="underline"
@@ -392,12 +481,13 @@ export default function Compare({
                                 </tbody>
                             </table>
                         </div>
+                        {radarRequested && <RadarMethodology />}
                         {healthRequested && <HealthMethodology />}
                         <p className="muted mt-4 text-sm">
                             O total de issues abertas não é uma taxa de
-                            resolução. Estrelas e forks não são certificações. A
-                            atividade de pull requests não foi coletada nesta
-                            consulta.
+                            resolução. Estrelas e forks não são certificações.
+                            {!radarRequested &&
+                                ' A atividade de pull requests não foi coletada nesta consulta.'}
                         </p>
                     </>
                 ) : (
