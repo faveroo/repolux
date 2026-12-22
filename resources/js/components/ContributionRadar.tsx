@@ -1,8 +1,8 @@
 import { numberLabel } from '@/components/ExplorerShell';
 import type { ContributionRadar } from '@/types';
 
-const metric = (value: number | null, unit = '') =>
-    value === null ? 'Não disponível' : numberLabel(value) + unit;
+const metric = (value: number | null | undefined, unit = '') =>
+    value == null ? 'Não disponível' : numberLabel(value) + unit;
 
 export const radarMetrics = [
     {
@@ -14,17 +14,17 @@ export const radarMetrics = [
                 : `${r.responded} PRs com resposta · ${r.responseLimited} com observação limitada`,
     },
     {
-        label: 'PRs recentes sem resposta / inconclusivos',
-        value: (r: ContributionRadar) =>
-            metric(r.unanswered) + ' / ' + metric(r.responseUnknown),
-        context: () =>
-            'Sem resposta somente quando as observações estão completas',
+        label: 'PRs recentes sem resposta observada',
+        value: (r: ContributionRadar) => metric(r.unanswered),
+        context: (r: ContributionRadar) =>
+            metric(r.responseUnknown) +
+            ' inconclusivos (não classificados como ausência de resposta)',
     },
     {
         label: 'PRs mesclados entre os encerrados (90 dias)',
         value: (r: ContributionRadar) => metric(r.acceptancePercent, '%'),
         context: (r: ContributionRadar) =>
-            `${metric(r.merged)} mesclados · ${metric(r.closedWithoutMerge)} encerrados sem merge`,
+            `${metric(r.merged)} mesclados de ${metric(r.finalizedRecent)} encerrados · ${metric(r.closedWithoutMerge)} sem merge`,
     },
     {
         label: 'Issues abertas: good first issue',
@@ -107,13 +107,89 @@ export function RadarMetricValues({
 }
 
 export function RadarCoverage({ radar }: { radar: ContributionRadar }) {
+    const rows = [
+        ['PRs consultados (qualquer idade)', radar.pullsObserved],
+        ['Criados na janela, com autor elegível', radar.eligibleRecent],
+        ['Criados antes, com autor elegível', radar.eligibleOlder],
+        ['Autor não elegível (bot ou desconhecido)', radar.authorsExcluded],
+        ['Registros inválidos', radar.invalidPulls],
+        [
+            'Com resposta observada de outra conta',
+            radar.pullsObserved === null ? null : radar.responded,
+        ],
+        ['Sem resposta observada (consulta completa)', radar.unanswered],
+        ['Resposta inconclusiva', radar.responseUnknown],
+    ] as const;
+
     return (
-        <p className="muted mt-2 text-xs">
-            {metric(radar.pullsObserved)} de {metric(radar.pullsTotal)} PRs
-            observados{radar.pullsPartial ? ' · amostra parcial' : ''}.{' '}
-            {radar.authorsExcluded} PRs com autor excluído ·{' '}
-            {radar.invalidPulls} registros inválidos.
-        </p>
+        <div className="analysis-coverage">
+            <p className="muted text-xs">
+                {metric(radar.pullsObserved)} de {metric(radar.pullsTotal)} PRs
+                consultados{radar.pullsPartial ? ' · amostra parcial' : ''}.
+            </p>
+            <dl className="coverage-list">
+                {rows.map(([label, value]) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{metric(value)}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="muted text-xs">
+                As três últimas contagens dividem apenas os PRs criados na
+                janela com autor elegível. PRs anteriores, autores excluídos e
+                registros inválidos não entram nessa análise. A mesclagem usa
+                outra base: {metric(radar.finalizedRecent)} PRs elegíveis
+                encerrados na janela, mesmo se criados antes.
+            </p>
+        </div>
+    );
+}
+
+export function StarterIssuesPanel({
+    radar,
+    repoUrl,
+}: {
+    radar: ContributionRadar;
+    repoUrl: string;
+}) {
+    return (
+        <section className="panel my-5">
+            <h2>Issues para começar</h2>
+            <p className="muted mt-2 text-sm">
+                Issues atualmente abertas com o rótulo literal good first issue.
+                Estas issues não garantem disponibilidade ou facilidade. Fonte:
+                GitHub · Coleta:{' '}
+                <time dateTime={radar.observedAt}>{radar.observedAt}</time>.
+            </p>
+            <p className="mt-4 text-lg">
+                <strong>{metric(radar.starterTotal)}</strong> com o rótulo
+            </p>
+            <p className="muted text-xs">
+                {radar.starterTotal === null
+                    ? 'Não foi possível obter a lista.'
+                    : numberLabel(radar.starterIssues.length) +
+                      ' listadas' +
+                      (radar.starterPartial ? ' · lista parcial' : '')}
+                .
+            </p>
+            {radar.starterIssues.length > 0 && (
+                <ul className="mt-3 space-y-2 text-sm">
+                    {radar.starterIssues.map((issue) => (
+                        <li key={issue.number}>
+                            <a
+                                className="underline"
+                                href={repoUrl + '/issues/' + issue.number}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                #{issue.number} {issue.title}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     );
 }
 
@@ -126,7 +202,7 @@ export function ContributionRadarPanel({
 }) {
     return (
         <section className="panel my-5" aria-labelledby="radar-heading">
-            <h2 id="radar-heading">Radar de contribuição</h2>
+            <h2 id="radar-heading">Pull requests e respostas</h2>
             <p className="muted mt-2 text-sm">
                 Métricas observadas · últimos {radar.windowDays} dias (UTC).
                 Coleta:{' '}
@@ -134,12 +210,14 @@ export function ContributionRadarPanel({
             </p>
             <RadarCoverage radar={radar} />
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                {radarMetrics.map((field, index) => (
+                {[0, 1, 2].map((index) => (
                     <div
-                        key={field.label}
-                        className="border-t border-current/15 pt-3"
+                        key={radarMetrics[index].label}
+                        className="border-current/15 border-t pt-3"
                     >
-                        <dt className="muted text-xs">{field.label}</dt>
+                        <dt className="muted text-xs">
+                            {radarMetrics[index].label}
+                        </dt>
                         <dd className="mt-2 text-lg">
                             <RadarMetricValues
                                 radar={radar}
@@ -149,25 +227,14 @@ export function ContributionRadarPanel({
                     </div>
                 ))}
             </dl>
-            {radar.starterIssues.length > 0 && (
-                <div className="mt-4">
-                    <h3 className="font-semibold">Por onde começar</h3>
-                    <ul className="mt-2 space-y-2 text-sm">
-                        {radar.starterIssues.map((issue) => (
-                            <li key={issue.number}>
-                                <a
-                                    className="underline"
-                                    href={repoUrl + '/issues/' + issue.number}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    #{issue.number} {issue.title}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
+            <a
+                className="mt-4 inline-block text-sm underline"
+                href={repoUrl + '/pulls'}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Ver pull requests no GitHub
+            </a>
             <RadarMethodology />
         </section>
     );

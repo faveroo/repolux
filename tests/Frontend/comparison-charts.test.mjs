@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { nextAnalysisIndex } from '../../resources/js/lib/analysis-tabs.ts';
 import {
     barPercent,
     comparisonScale,
@@ -55,4 +56,15 @@ test('duration bars use the same scale and percentages always use 100', () => {
     assert.equal(barPercent(75, 100), 75);
     assert.equal(barPercent(0, 100), 0);
     assert.equal(barPercent(1, 0), null);
+});
+
+test('analysis tabs support left, right, Home and End, with boundary wrapping', () => {
+    assert.equal(nextAnalysisIndex('ArrowRight', 0, 4), 1);
+    assert.equal(nextAnalysisIndex('ArrowRight', 3, 4), 0);
+    assert.equal(nextAnalysisIndex('ArrowLeft', 0, 4), 3);
+    assert.equal(nextAnalysisIndex('ArrowLeft', 2, 4), 1);
+    assert.equal(nextAnalysisIndex('Home', 3, 4), 0);
+    assert.equal(nextAnalysisIndex('End', 0, 4), 3);
+    assert.equal(nextAnalysisIndex('Tab', 2, 4), null);
+    assert.equal(nextAnalysisIndex('ArrowRight', 0, 0), null);
 });

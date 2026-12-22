@@ -1,16 +1,15 @@
 import { numberLabel } from '@/components/ExplorerShell';
 import type { RepositoryHealth } from '@/types';
 
-const metric = (value: number | null, unit = '') =>
-    value === null ? 'Não disponível' : numberLabel(value) + unit;
+const metric = (value: number | null | undefined, unit = '') =>
+    value == null ? 'Não disponível' : numberLabel(value) + unit;
 
 export const healthMetrics = [
     {
-        label: 'Criações / encerramentos encontrados (90 dias)',
-        value: (h: RepositoryHealth) =>
-            metric(h.opened) + ' / ' + metric(h.closed),
+        label: 'Issues criadas nos últimos 90 dias',
+        value: (h: RepositoryHealth) => metric(h.opened),
         context: (h: RepositoryHealth) =>
-            `${metric(h.issuesObserved)} de ${metric(h.issuesTotal)} issues consultadas${h.issuesPartial ? ' · amostra parcial' : ''}`,
+            `${metric(h.issuesRead)} issues consultadas de ${metric(h.issuesTotal)} no total${h.issuesPartial ? ' · amostra parcial' : ''}`,
     },
     {
         label: 'Saldo de issues observadas',
@@ -31,7 +30,7 @@ export const healthMetrics = [
         label: 'Sem resposta de outra conta não identificada como bot',
         value: (h: RepositoryHealth) => metric(h.noResponsePercent, '%'),
         context: (h: RepositoryHealth) =>
-            `${metric(h.responseClassified)} classificadas · ${metric(h.responseUnknown)} inconclusivas${h.issuesPartial ? ' · amostra parcial' : ''}`,
+            `${metric(h.responseUnanswered)} sem resposta, ${metric(h.responseResponded)} com resposta, ${metric(h.responseUnknown)} inconclusivas${h.issuesPartial ? ' · amostra parcial' : ''}`,
     },
     {
         label: 'Autores para 50% dos commits identificados',
@@ -44,6 +43,12 @@ export const healthMetrics = [
         value: (h: RepositoryHealth) => metric(h.releaseMedianDays, ' dias'),
         context: (h: RepositoryHealth) =>
             `${metric(h.releaseSample)} releases observadas${h.releasesPartial ? ' · amostra parcial' : ''}`,
+    },
+    {
+        label: 'Issues encerradas nos últimos 90 dias',
+        value: (h: RepositoryHealth) => metric(h.closed),
+        context: () =>
+            'Todos os motivos finais observados; criações podem ser anteriores à janela.',
     },
 ];
 
@@ -115,26 +120,80 @@ export function HealthMetricValues({
     );
 }
 
+export function IssueCoverage({ health }: { health: RepositoryHealth }) {
+    const rows = [
+        ['Issues consultadas (qualquer idade)', health.issuesRead],
+        ['Criadas nos últimos 90 dias', health.issuesCreatedRecent],
+        ['Criadas antes da janela', health.issuesCreatedOlder],
+        ['Registros inválidos na amostra', health.issuesInvalid],
+        ['Com resposta observada de outra conta', health.responseResponded],
+        [
+            'Sem resposta observada (consulta completa)',
+            health.responseUnanswered,
+        ],
+        [
+            'Resposta inconclusiva',
+            health.issuesRead === null ? null : health.responseUnknown,
+        ],
+    ] as const;
+
+    return (
+        <div className="analysis-coverage">
+            <p className="muted text-xs">
+                Cobertura: {metric(health.issuesRead)} consultadas de{' '}
+                {metric(health.issuesTotal)} registradas no GitHub{' '}
+                {health.issuesPartial ? ' · amostra parcial' : ''}.
+            </p>
+            <dl className="coverage-list">
+                {rows.map(([label, value]) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{metric(value)}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="muted text-xs">
+                Respostas referem-se apenas às issues criadas na janela.
+                Encerramentos recentes podem corresponder a issues mais antigas;
+                não são uma partição das criações.
+            </p>
+        </div>
+    );
+}
+
 export function RepositoryHealthPanel({
     health,
+    section,
+    sourceUrl,
 }: {
     health: RepositoryHealth;
+    section: 'issues' | 'activity';
+    sourceUrl: string;
 }) {
+    const selectedIndices = section === 'issues' ? [0, 6, 1, 2, 3] : [4, 5];
+
     return (
         <section className="panel my-5" aria-labelledby="health-heading">
-            <h2 id="health-heading">Saúde do repositório</h2>
+            <h2 id="health-heading">
+                {section === 'issues'
+                    ? 'Saúde das issues'
+                    : 'Atividade e releases'}
+            </h2>
             <p className="muted mt-2 text-sm">
                 Métricas observadas · últimos {health.windowDays} dias (UTC),
                 salvo intervalos entre releases. Coleta:{' '}
                 <time dateTime={health.observedAt}>{health.observedAt}</time>.
             </p>
+            {section === 'issues' && <IssueCoverage health={health} />}
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {healthMetrics.map((field, index) => (
+                {selectedIndices.map((index) => (
                     <div
-                        key={field.label}
-                        className="border-t border-current/15 pt-3"
+                        key={healthMetrics[index].label}
+                        className="border-current/15 border-t pt-3"
                     >
-                        <dt className="muted text-xs">{field.label}</dt>
+                        <dt className="muted text-xs">
+                            {healthMetrics[index].label}
+                        </dt>
                         <dd className="mt-2 text-lg">
                             <HealthMetricValues
                                 health={health}
@@ -144,6 +203,18 @@ export function RepositoryHealthPanel({
                     </div>
                 ))}
             </dl>
+            <div className="mt-4 text-sm">
+                <a
+                    className="underline"
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    {section === 'issues'
+                        ? 'Ver issues no GitHub'
+                        : 'Ver releases no GitHub'}
+                </a>
+            </div>
             <HealthMethodology />
         </section>
     );

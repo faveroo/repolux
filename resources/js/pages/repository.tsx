@@ -7,7 +7,16 @@ import {
     CircleDot,
     GitCommitHorizontal,
 } from 'lucide-react';
-import { ContributionRadarPanel } from '@/components/ContributionRadar';
+import { useState } from 'react';
+import {
+    AnalysisTabs,
+    initialAnalysisSection,
+} from '@/components/AnalysisTabs';
+import type { AnalysisSection } from '@/components/AnalysisTabs';
+import {
+    ContributionRadarPanel,
+    StarterIssuesPanel,
+} from '@/components/ContributionRadar';
 import {
     ExplorerShell,
     dateLabel,
@@ -23,6 +32,9 @@ import type { RepositoryType } from '@/types';
 export default function Repository() {
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
+    const [section, setSection] = useState<AnalysisSection>(() =>
+        initialAnalysisSection(Boolean(repo?.health), Boolean(repo?.radar)),
+    );
 
     if (!repo) {
         return (
@@ -56,6 +68,11 @@ export default function Repository() {
                 Number.isFinite(percent) && percent >= 0 && percent <= 100,
         )
         .sort((a, b) => b[1] - a[1]);
+    const repositoryPath = `/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}`;
+    const healthUrl =
+        repositoryPath + '&health=1' + (repo.radar ? '&radar=1' : '');
+    const radarUrl =
+        repositoryPath + '&radar=1' + (repo.health ? '&health=1' : '');
     const metrics = [
         { label: 'Estrelas', value: repo.stargazerCount, Icon: Star },
         { label: 'Forks', value: repo.forkCount, Icon: GitFork },
@@ -96,160 +113,302 @@ export default function Repository() {
                     <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
             </header>
-            <section
-                className="metrics-strip"
-                aria-label="Indicadores do repositório"
-            >
-                {metrics.map(({ label, value, Icon }) => (
-                    <div key={label}>
-                        <Icon size={17} aria-hidden="true" />
-                        <strong>{numberLabel(value)}</strong>
-                        <small>{label}</small>
-                    </div>
-                ))}
-            </section>
-            {repo.health ? (
-                <RepositoryHealthPanel health={repo.health} />
-            ) : (
-                <section className="panel my-5">
-                    <h2>Saúde do repositório</h2>
-                    <p className="muted mt-2 mb-3 text-sm">
-                        Analise manutenção, respostas da comunidade e
-                        concentração de contribuições com dados públicos.
-                    </p>
-                    <Link
-                        className="secondary"
-                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&health=1${repo.radar ? '&radar=1' : ''}`}
-                        preserveScroll
-                    >
-                        Analisar saúde
-                    </Link>
-                </section>
-            )}
-            {repo.radar ? (
-                <ContributionRadarPanel radar={repo.radar} repoUrl={gitUrl} />
-            ) : (
-                <section className="panel my-5">
-                    <h2>Radar de contribuição</h2>
-                    <p className="muted mt-2 mb-3 text-sm">
-                        Descubra como os PRs recebem respostas e são encerrados,
-                        e encontre issues para começar.
-                    </p>
-                    <Link
-                        className="secondary"
-                        href={`/users/${pathSegment(repo.owner.login)}/${pathSegment(repo.name)}?searchedUser=${pathSegment(searchedUser)}&radar=1${repo.health ? '&health=1' : ''}`}
-                        preserveScroll
-                    >
-                        Analisar contribuições
-                    </Link>
-                </section>
-            )}
-            <div className="detail-layout">
-                <Readme
-                    text={repo.object?.text ?? null}
-                    baseUrl={
-                        gitUrl +
-                        '/blob/' +
-                        pathSegment(repo.defaultBranchRef?.name ?? 'main') +
-                        '/README.md'
-                    }
-                />
-                <aside className="detail-aside">
-                    <section className="panel">
-                        <h2>Sobre o projeto</h2>
-                        <dl>
-                            <dt>Situação</dt>
-                            <dd>
-                                {repo.isArchived
-                                    ? 'Arquivado'
-                                    : repo.isArchived === false
-                                      ? 'Não arquivado'
-                                      : 'Não informada'}
-                                {repo.isFork ? ' · Fork' : ''}
-                            </dd>
-                            <dt>Licença</dt>
-                            <dd>
-                                {repo.licenseInfo?.spdxId ||
-                                    repo.licenseInfo?.name ||
-                                    'Não informada'}
-                            </dd>
-                            <dt>Último release publicado</dt>
-                            <dd>
-                                {repo.latestRelease
-                                    ? repo.latestRelease.tagName +
-                                      ' · ' +
-                                      dateLabel(repo.latestRelease.publishedAt)
-                                    : 'Não informado'}
-                            </dd>
-                            <dt>Último push</dt>
-                            <dd>{dateLabel(repo.pushedAt)}</dd>
-                            <dt>Metadados atualizados</dt>
-                            <dd>{dateLabel(repo.updatedAt)}</dd>
-                            <dt>Branch padrão</dt>
-                            <dd className="icon-text">
-                                <GitBranch size={16} aria-hidden="true" />
-                                {repo.defaultBranchRef?.name ??
-                                    'Não disponível'}
-                            </dd>
-                        </dl>
-                        {homepage && (
-                            <a
-                                className="secondary"
-                                href={homepage}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Site do projeto{' '}
-                                <ArrowUpRight size={15} aria-hidden="true" />
-                            </a>
-                        )}
-                    </section>
-                    <section className="panel">
-                        <h2>Linguagens</h2>
-                        <p className="muted mb-3 text-xs">
-                            Principais linguagens por proporção dos bytes; a
-                            lista pode ser parcial.
-                        </p>
-                        {langs.length ? (
-                            <>
-                                <div
-                                    className="language-bar"
-                                    aria-hidden="true"
-                                >
-                                    {langs.map(([lang, percent]) => (
-                                        <span
-                                            key={lang}
-                                            className={getLangColor(lang)}
-                                            style={{ flexBasis: `${percent}%` }}
-                                        />
-                                    ))}
+            <AnalysisTabs active={section} onSelect={setSection}>
+                {section === 'overview' && (
+                    <>
+                        <section
+                            className="metrics-strip"
+                            aria-label="Indicadores do repositório"
+                        >
+                            {metrics.map(({ label, value, Icon }) => (
+                                <div key={label}>
+                                    <Icon size={17} aria-hidden="true" />
+                                    <strong>{numberLabel(value)}</strong>
+                                    <small>{label}</small>
                                 </div>
-                                <ul className="language-list">
-                                    {langs.map(([lang, percent]) => (
-                                        <li key={lang}>
-                                            <span
-                                                className={`language-dot ${getLangColor(lang)}`}
+                            ))}
+                        </section>
+
+                        <div className="detail-layout">
+                            <Readme
+                                text={repo.object?.text ?? null}
+                                baseUrl={
+                                    gitUrl +
+                                    '/blob/' +
+                                    pathSegment(
+                                        repo.defaultBranchRef?.name ?? 'main',
+                                    ) +
+                                    '/README.md'
+                                }
+                            />
+                            <aside className="detail-aside">
+                                <section className="panel">
+                                    <h2>Sobre o projeto</h2>
+                                    <dl>
+                                        <dt>Situação</dt>
+                                        <dd>
+                                            {repo.isArchived
+                                                ? 'Arquivado'
+                                                : repo.isArchived === false
+                                                  ? 'Não arquivado'
+                                                  : 'Não informada'}
+                                            {repo.isFork ? ' · Fork' : ''}
+                                        </dd>
+                                        <dt>Licença</dt>
+                                        <dd>
+                                            {repo.licenseInfo?.spdxId ||
+                                                repo.licenseInfo?.name ||
+                                                'Não informada'}
+                                        </dd>
+                                        <dt>Último release publicado</dt>
+                                        <dd>
+                                            {repo.latestRelease
+                                                ? repo.latestRelease.tagName +
+                                                  ' · ' +
+                                                  dateLabel(
+                                                      repo.latestRelease
+                                                          .publishedAt,
+                                                  )
+                                                : 'Não informado'}
+                                        </dd>
+                                        <dt>Último push</dt>
+                                        <dd>{dateLabel(repo.pushedAt)}</dd>
+                                        <dt>Metadados atualizados</dt>
+                                        <dd>{dateLabel(repo.updatedAt)}</dd>
+                                        <dt>Branch padrão</dt>
+                                        <dd className="icon-text">
+                                            <GitBranch
+                                                size={16}
+                                                aria-hidden="true"
                                             />
-                                            <span>{lang}</span>
-                                            <span>
-                                                {new Intl.NumberFormat(
-                                                    'pt-BR',
-                                                    {
-                                                        maximumFractionDigits: 2,
-                                                    },
-                                                ).format(percent)}
-                                                %
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </>
+                                            {repo.defaultBranchRef?.name ??
+                                                'Não disponível'}
+                                        </dd>
+                                    </dl>
+                                    {homepage && (
+                                        <a
+                                            className="secondary"
+                                            href={homepage}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            Site do projeto{' '}
+                                            <ArrowUpRight
+                                                size={15}
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    )}
+                                </section>
+                                <section className="panel">
+                                    <h2>Linguagens</h2>
+                                    <p className="muted mb-3 text-xs">
+                                        Principais linguagens por proporção dos
+                                        bytes; a lista pode ser parcial.
+                                    </p>
+                                    {langs.length ? (
+                                        <>
+                                            <div
+                                                className="language-bar"
+                                                aria-hidden="true"
+                                            >
+                                                {langs.map(
+                                                    ([lang, percent]) => (
+                                                        <span
+                                                            key={lang}
+                                                            className={getLangColor(
+                                                                lang,
+                                                            )}
+                                                            style={{
+                                                                flexBasis: `${percent}%`,
+                                                            }}
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                            <ul className="language-list">
+                                                {langs.map(
+                                                    ([lang, percent]) => (
+                                                        <li key={lang}>
+                                                            <span
+                                                                className={`language-dot ${getLangColor(lang)}`}
+                                                            />
+                                                            <span>{lang}</span>
+                                                            <span>
+                                                                {new Intl.NumberFormat(
+                                                                    'pt-BR',
+                                                                    {
+                                                                        maximumFractionDigits: 2,
+                                                                    },
+                                                                ).format(
+                                                                    percent,
+                                                                )}
+                                                                %
+                                                            </span>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </>
+                                    ) : (
+                                        <p className="muted">
+                                            Sem dados de linguagens.
+                                        </p>
+                                    )}
+                                </section>
+                            </aside>
+                        </div>
+                    </>
+                )}
+                {section === 'issues' && (
+                    <>
+                        <section className="panel my-5">
+                            <h2>Issues abertas agora</h2>
+                            <p className="mt-2 text-lg">
+                                <strong>
+                                    {numberLabel(repo.issues?.totalCount)}
+                                </strong>
+                            </p>
+                            <p className="muted mt-2 text-sm">
+                                Total atualmente aberto, independente da data de
+                                criação. Não é a contagem de criações nos
+                                últimos 90 dias.
+                            </p>
+                        </section>
+                        {repo.health ? (
+                            <RepositoryHealthPanel
+                                health={repo.health}
+                                section="issues"
+                                sourceUrl={gitUrl + '/issues'}
+                            />
                         ) : (
-                            <p className="muted">Sem dados de linguagens.</p>
+                            <section className="panel my-5">
+                                <h2>Fluxo recente e respostas</h2>
+                                <p className="muted mb-3 mt-2 text-sm">
+                                    Consulte a amostra de issues, criações,
+                                    encerramentos e respostas dos últimos 90
+                                    dias. A consulta ampliada é opcional e
+                                    também carrega dados de atividade/releases.
+                                </p>
+                                <Link
+                                    className="secondary"
+                                    href={healthUrl}
+                                    preserveScroll
+                                    preserveState
+                                >
+                                    Carregar análise de issues
+                                </Link>
+                            </section>
                         )}
-                    </section>
-                </aside>
-            </div>
+                        {repo.radar ? (
+                            <StarterIssuesPanel
+                                radar={repo.radar}
+                                repoUrl={gitUrl}
+                            />
+                        ) : (
+                            <section className="panel my-5">
+                                <h2>Issues para começar</h2>
+                                <p className="muted mb-3 mt-2 text-sm">
+                                    Carregue issues abertas com o rótulo good
+                                    first issue. Esta consulta ampliada também
+                                    carrega os indicadores de pull requests.
+                                </p>
+                                <Link
+                                    className="secondary"
+                                    href={radarUrl}
+                                    preserveScroll
+                                    preserveState
+                                >
+                                    Carregar issues para começar
+                                </Link>
+                            </section>
+                        )}
+                    </>
+                )}
+                {section === 'pulls' &&
+                    (repo.radar ? (
+                        <ContributionRadarPanel
+                            radar={repo.radar}
+                            repoUrl={gitUrl}
+                        />
+                    ) : (
+                        <section className="panel my-5">
+                            <h2>Pull requests e respostas</h2>
+                            <p className="muted mb-3 mt-2 text-sm">
+                                Consulte a amostra de PRs recentes, respostas de
+                                outras contas e encerramentos. A consulta é
+                                opcional e também carrega issues para começar.
+                            </p>
+                            <Link
+                                className="secondary"
+                                href={radarUrl}
+                                preserveScroll
+                                preserveState
+                            >
+                                Carregar análise de pull requests
+                            </Link>
+                        </section>
+                    ))}
+                {section === 'activity' && (
+                    <>
+                        <section className="panel my-5">
+                            <h2>Última atividade registrada</h2>
+                            <dl className="coverage-list mt-4">
+                                <div>
+                                    <dt>Último push</dt>
+                                    <dd>{dateLabel(repo.pushedAt)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Última release publicada</dt>
+                                    <dd>
+                                        {repo.latestRelease
+                                            ? repo.latestRelease.tagName +
+                                              ' · ' +
+                                              dateLabel(
+                                                  repo.latestRelease
+                                                      .publishedAt,
+                                              )
+                                            : 'Não informada'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Commits na branch padrão</dt>
+                                    <dd>
+                                        {numberLabel(
+                                            repo.defaultBranchRef?.target
+                                                ?.history?.totalCount,
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+                        {repo.health ? (
+                            <RepositoryHealthPanel
+                                health={repo.health}
+                                section="activity"
+                                sourceUrl={gitUrl + '/releases'}
+                            />
+                        ) : (
+                            <section className="panel my-5">
+                                <h2>Concentração e intervalos</h2>
+                                <p className="muted mb-3 mt-2 text-sm">
+                                    Carregue concentração de commits e cadência
+                                    de releases. A consulta ampliada também
+                                    carrega indicadores de issues.
+                                </p>
+                                <Link
+                                    className="secondary"
+                                    href={healthUrl}
+                                    preserveScroll
+                                    preserveState
+                                >
+                                    Carregar atividade e releases
+                                </Link>
+                            </section>
+                        )}
+                    </>
+                )}
+            </AnalysisTabs>
         </ExplorerShell>
     );
 }
