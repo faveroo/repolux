@@ -94,8 +94,8 @@ test('health opt-in reaches bounded comparison and returns aggregate evidence', 
 
     $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two'], 'health' => '1']))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('healthRequested', true)
-            ->where('results.0.evidence.health.net', 3)
-            ->where('results.0.evidence.health.issuesPartial', true)
-            ->where('results.1.evidence.health', null)->etc());
+        ->where('healthRequested', true)
+        ->where('results.0.evidence.health.net', 3)
+        ->where('results.0.evidence.health.issuesPartial', true)
+        ->where('results.1.evidence.health', null)->etc());
 });

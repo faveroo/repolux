@@ -39,7 +39,7 @@ final class RepositoryHealth
                     $unknownResponse++;
                 }
             }
-            if ($state === 'CLOSED' && $closure !== null && $closure >= $cutoff && $closure <= $now) {
+            if ($state === 'CLOSED' && $closure >= $cutoff && $closure <= $now) {
                 $closed++;
                 if (($issue['stateReason'] ?? null) === 'COMPLETED' && $created <= $closure) {
                     $durations[] = ($closure - $created) / 86400;
