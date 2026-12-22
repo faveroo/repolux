@@ -1,3 +1,26 @@
+export type RepositoryHealth = {
+    windowDays: number;
+    observedAt: string;
+    issuesObserved: number | null;
+    issuesTotal: number | null;
+    issuesPartial: boolean;
+    opened: number | null;
+    closed: number | null;
+    net: number | null;
+    resolutionMedianDays: number | null;
+    resolvedSample: number;
+    noResponsePercent: number | null;
+    responseClassified: number;
+    responseUnknown: number;
+    commitsObserved: number | null;
+    commitsIdentified: number;
+    commitsPartial: boolean;
+    contributorsForHalf: number | null;
+    releaseSample: number;
+    releaseMedianDays: number | null;
+    releasesPartial: boolean;
+};
+
 export type PageProps = {
     user: {
         observedAt?: string | null;
@@ -81,6 +104,7 @@ export type RepositoryType = {
                       };
                   };
               } | null;
+              health?: RepositoryHealth | null;
               latestRelease?: {
                   tagName: string;
                   publishedAt: string | null;

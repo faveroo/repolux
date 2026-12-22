@@ -64,7 +64,7 @@ class GithubService
     }
 
     /** @return array<string, mixed> */
-    public function getRepository(string $username, string $repository, bool $includeReadme = true): array
+    public function getRepository(string $username, string $repository, bool $includeReadme = true, bool $includeHealth = false): array
     {
         $owner = $this->login($username);
         if (! preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
@@ -72,7 +72,7 @@ class GithubService
         }
         $name = strtolower($repository);
 
-        return $this->cached(($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme) {
+        return $this->cached(($includeHealth ? 'health-v1:' : '').($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme, $includeHealth) {
             // Visibility is checked before requesting content and independently checked again below.
             $vars = ['owner' => $owner, 'name' => $name];
             $guard = $this->query(<<<'GRAPHQL'
@@ -91,6 +91,31 @@ class GithubService
                         object(expression: "HEAD:README.md") { ... on Blob { text byteSize } }
                         issues(states: OPEN) { totalCount }
                         watchers { totalCount }
+                        # HEALTH_START
+                        healthIssues: issues(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) {
+                            totalCount pageInfo { hasNextPage }
+                            nodes {
+                                createdAt updatedAt closedAt state stateReason
+                                author { login __typename }
+                                comments(first: 5) {
+                                    pageInfo { hasNextPage }
+                                    nodes { author { login __typename } }
+                                }
+                            }
+                        }
+                        healthBranch: defaultBranchRef {
+                            target { ... on Commit {
+                                history(first: 50) {
+                                    pageInfo { hasNextPage }
+                                    nodes { committedDate author { user { login } } }
+                                }
+                            } }
+                        }
+                        healthReleases: releases(first: 10, orderBy: {field: CREATED_AT, direction: DESC}) {
+                            pageInfo { hasNextPage }
+                            nodes { publishedAt isDraft isPrerelease }
+                        }
+                        # HEALTH_END
                         owner { login avatarUrl url ... on User { name } ... on Organization { name } }
                         languages(first: 8, orderBy: {field: SIZE, direction: DESC}) {
                             totalSize edges { size node { name } }
@@ -98,8 +123,15 @@ class GithubService
                     }
                 }
                 GRAPHQL;
+            if (! $includeHealth) {
+                $start = strpos($query, '# HEALTH_START');
+                $end = strpos($query, '# HEALTH_END');
+                if ($start !== false && $end !== false) {
+                    $query = substr_replace($query, '', $start, $end - $start + strlen('# HEALTH_END'));
+                }
+            }
             if (! $includeReadme) {
-                // Comparison only needs evidence, never README contents or commit history.
+                // Comparison never reads README content or the ordinary all-time commit count.
                 $query = str_replace(['object(expression: "HEAD:README.md") { ... on Blob { text byteSize } }', 'target { ... on Commit { history { totalCount } } }'], '', $query);
             }
             $data = $this->query($query, $vars);
@@ -119,6 +151,7 @@ class GithubService
             return [
                 ...$this->fields($repo, ['id', 'name', 'nameWithOwner', 'description', 'stargazerCount', 'forkCount', 'url', 'homepageUrl', 'issues', 'watchers', 'owner', 'defaultBranchRef', 'isFork', 'isArchived', 'updatedAt', 'pushedAt', 'licenseInfo', 'latestRelease']),
                 'languages' => $languages,
+                'health' => $includeHealth ? RepositoryHealth::calculate($repo, time()) : null,
                 'observedAt' => now()->utc()->toIso8601String(),
                 'object' => is_string($readme) ? ['text' => mb_strcut($readme, 0, 65536, 'UTF-8')] : null,
             ];
