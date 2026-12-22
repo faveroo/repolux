@@ -97,7 +97,7 @@ final class RepositoryHealth
             'observedAt' => gmdate('c', $now),
             'issuesObserved' => $hasIssues ? count($issues) : null,
             'issuesTotal' => is_int($totalIssues) ? $totalIssues : null,
-            'issuesPartial' => $invalidIssues || data_get($issueConnection, 'pageInfo.hasNextPage') !== false,
+            'issuesPartial' => ! $hasIssues || data_get($issueConnection, 'pageInfo.hasNextPage') !== false,
             'opened' => $hasIssues ? $opened : null,
             'closed' => $hasIssues ? $closed : null,
             'net' => $hasIssues ? $opened - $closed : null,
@@ -146,13 +146,22 @@ final class RepositoryHealth
 
     private static function hasNodes(mixed $connection): bool
     {
-        return is_array($connection) && is_array($connection['nodes'] ?? null);
+        if (! is_array($connection) || ! is_array($connection['nodes'] ?? null)) {
+            return false;
+        }
+        foreach ($connection['nodes'] as $node) {
+            if (! is_array($node)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return list<array<string, mixed>> */
     private static function nodes(mixed $connection, int $limit): array
     {
-        if (! is_array($connection) || ! is_array($connection['nodes'] ?? null)) {
+        if (! is_array($connection) || ! is_array($connection['nodes'] ?? null) || ! self::hasNodes($connection)) {
             return [];
         }
         $nodes = [];
@@ -172,7 +181,7 @@ final class RepositoryHealth
         }
         $timestamp = strtotime($value);
 
-        return $timestamp === false ? null : $timestamp;
+        return $timestamp === false || gmdate('Y-m-d\\TH:i:s\\Z', $timestamp) !== $value ? null : $timestamp;
     }
 
     /** @param  list<float|int>  $values */

@@ -84,3 +84,18 @@ test('comparison stops contacting GitHub after upstream budget failure', functio
         ->where('results.0.status', 'deferred')
         ->where('results.1.status', 'deferred')->etc());
 });
+
+test('health opt-in reaches bounded comparison and returns aggregate evidence', function () {
+    $github = $this->mock(GithubService::class);
+    $github->shouldReceive('getRepository')->once()->with('a', 'one', false, true)->andReturn([
+        'health' => ['net' => 3, 'issuesObserved' => 30, 'issuesPartial' => true],
+    ]);
+    $github->shouldReceive('getRepository')->once()->with('b', 'two', false, true)->andReturn(['health' => null]);
+
+    $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two'], 'health' => '1']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('healthRequested', true)
+            ->where('results.0.evidence.health.net', 3)
+            ->where('results.0.evidence.health.issuesPartial', true)
+            ->where('results.1.evidence.health', null)->etc());
+});

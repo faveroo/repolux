@@ -75,3 +75,16 @@ test('missing evidence is not an observed zero', function () {
         ->and($result['releaseMedianDays'])->toBeNull()
         ->and($result['commitsObserved'])->toBeNull();
 });
+
+test('incomplete issue observation cannot assert zero flow', function () {
+    $health = RepositoryHealth::calculate([
+        'healthIssues' => [
+            'totalCount' => 1,
+            'nodes' => [['state' => 'CLOSED', 'createdAt' => null]],
+            'pageInfo' => ['hasNextPage' => false],
+        ],
+    ], strtotime('2026-12-22T00:00:00Z'));
+    expect($health['opened'])->toBeNull()
+        ->and($health['net'])->toBeNull()
+        ->and($health['issuesPartial'])->toBeTrue();
+});

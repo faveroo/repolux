@@ -17,7 +17,9 @@ export const healthMetrics = [
         value: (h: RepositoryHealth) =>
             h.net !== null && h.net > 0 ? '+' + metric(h.net) : metric(h.net),
         context: (h: RepositoryHealth) =>
-            h.issuesPartial ? 'Parcial · abertas menos encerradas' : 'Abertas menos encerradas',
+            h.issuesPartial
+                ? 'Parcial · abertas menos encerradas'
+                : 'Abertas menos encerradas',
     },
     {
         label: 'Mediana até conclusão',
@@ -53,27 +55,27 @@ export function HealthMethodology() {
             </summary>
             <div className="mt-2 space-y-2">
                 <p>
-                    Fonte: API pública do GitHub. Janela exata de 90 dias em UTC.
-                    Observamos até 30 issues ordenadas por última atualização, 5
-                    comentários por issue, 50 commits da branch padrão e 10
-                    releases. Os resultados limitados são amostras, não
-                    estimativas de toda a atividade.
+                    Fonte: API pública do GitHub. Janela exata de 90 dias em
+                    UTC. Observamos até 30 issues ordenadas por última
+                    atualização, 5 comentários por issue, 50 commits da branch
+                    padrão e 10 releases. Os resultados limitados são amostras,
+                    não estimativas de toda a atividade.
                 </p>
                 <p>
-                    Encerramento é o estado atual registrado, não um histórico de
-                    eventos; issues reabertas não contam como encerradas.
-                    A mediana de conclusão inclui apenas encerramentos como
+                    Encerramento é o estado atual registrado, não um histórico
+                    de eventos; issues reabertas não contam como encerradas. A
+                    mediana de conclusão inclui apenas encerramentos como
                     concluído. Issues recentes podem ter tido pouco tempo para
                     receber resposta. Excluímos comentários do autor e bots
-                    identificados; comentários incompletos sem resposta comprovada
-                    ficam inconclusivos.
+                    identificados; comentários incompletos sem resposta
+                    comprovada ficam inconclusivos.
                 </p>
                 <p>
                     A concentração usa somente commits associados a contas
-                    identificadas, sem divulgar identidades; não mede conhecimento
-                    do código. Releases consideram as publicadas não preliminares,
-                    entre as 10 observadas mais recentes por criação.
-                    Dados indisponíveis não significam zero.
+                    identificadas, sem divulgar identidades; não mede
+                    conhecimento do código. Releases consideram as publicadas
+                    não preliminares, entre as 10 observadas mais recentes por
+                    criação. Dados indisponíveis não significam zero.
                 </p>
                 <p>
                     Referência de metodologia:{' '}
@@ -112,20 +114,31 @@ export function HealthMetricValues({
     );
 }
 
-export function RepositoryHealthPanel({ health }: { health: RepositoryHealth }) {
+export function RepositoryHealthPanel({
+    health,
+}: {
+    health: RepositoryHealth;
+}) {
     return (
         <section className="panel my-5" aria-labelledby="health-heading">
             <h2 id="health-heading">Saúde do repositório</h2>
             <p className="muted mt-2 text-sm">
-                Métricas observadas · últimos {health.windowDays} dias (UTC), salvo
-                intervalos entre releases. Coleta: <time dateTime={health.observedAt}>{health.observedAt}</time>.
+                Métricas observadas · últimos {health.windowDays} dias (UTC),
+                salvo intervalos entre releases. Coleta:{' '}
+                <time dateTime={health.observedAt}>{health.observedAt}</time>.
             </p>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {healthMetrics.map((field, index) => (
-                    <div key={field.label} className="border-t border-current/15 pt-3">
+                    <div
+                        key={field.label}
+                        className="border-t border-current/15 pt-3"
+                    >
                         <dt className="muted text-xs">{field.label}</dt>
                         <dd className="mt-2 text-lg">
-                            <HealthMetricValues health={health} metricIndex={index} />
+                            <HealthMetricValues
+                                health={health}
+                                metricIndex={index}
+                            />
                         </dd>
                     </div>
                 ))}

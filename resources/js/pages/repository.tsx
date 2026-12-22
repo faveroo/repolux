@@ -113,7 +113,8 @@ export default function Repository() {
                 <section className="panel my-5">
                     <h2>Saúde do repositório</h2>
                     <p className="muted mt-2 mb-3 text-sm">
-                        Analise manutenção, respostas da comunidade e concentração de contribuições com dados públicos.
+                        Analise manutenção, respostas da comunidade e
+                        concentração de contribuições com dados públicos.
                     </p>
                     <Link
                         className="secondary"

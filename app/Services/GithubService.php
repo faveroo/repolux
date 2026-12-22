@@ -131,7 +131,7 @@ class GithubService
                 }
             }
             if (! $includeReadme) {
-                // Comparison only needs evidence, never README contents or commit history.
+                // Comparison never reads README content or the ordinary all-time commit count.
                 $query = str_replace(['object(expression: "HEAD:README.md") { ... on Blob { text byteSize } }', 'target { ... on Commit { history { totalCount } } }'], '', $query);
             }
             $data = $this->query($query, $vars);

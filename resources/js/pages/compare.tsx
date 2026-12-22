@@ -204,7 +204,9 @@ export default function Compare({
                     <input
                         type="checkbox"
                         checked={includeHealth}
-                        onChange={(event) => setIncludeHealth(event.target.checked)}
+                        onChange={(event) =>
+                            setIncludeHealth(event.target.checked)
+                        }
                     />
                     Incluir análise de saúde (consulta ampliada)
                 </label>
@@ -301,15 +303,19 @@ export default function Compare({
                                 <tbody>
                                     {(healthRequested
                                         ? [
-                                              ...healthMetrics.map((field, metricIndex) => ({
-                                                  label: field.label,
-                                                  render: (e: Evidence) => (
-                                                      <HealthMetricValues
-                                                          health={e.health}
-                                                          metricIndex={metricIndex}
-                                                      />
-                                                  ),
-                                              })),
+                                              ...healthMetrics.map(
+                                                  (field, metricIndex) => ({
+                                                      label: field.label,
+                                                      render: (e: Evidence) => (
+                                                          <HealthMetricValues
+                                                              health={e.health}
+                                                              metricIndex={
+                                                                  metricIndex
+                                                              }
+                                                          />
+                                                      ),
+                                                  }),
+                                              ),
                                               ...fields,
                                           ]
                                         : fields
@@ -388,9 +394,10 @@ export default function Compare({
                         </div>
                         {healthRequested && <HealthMethodology />}
                         <p className="muted mt-4 text-sm">
-                            O total de issues abertas não é uma taxa de resolução. Estrelas e forks não são
-                            certificações. A atividade de pull requests não foi
-                            coletada nesta consulta.
+                            O total de issues abertas não é uma taxa de
+                            resolução. Estrelas e forks não são certificações. A
+                            atividade de pull requests não foi coletada nesta
+                            consulta.
                         </p>
                     </>
                 ) : (
