@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Aggregate bounded public observations only. Never return contributor identities.
+ */
+final class RepositoryHealth
+{
+    /**
+     * @param  array<string, mixed>  $repo
+     * @return array<string, mixed>
+     */
+    public static function calculate(array $repo, int $now): array
+    {
+        $cutoff = $now - 90 * 86400;
+        $issues = self::nodes($repo['healthIssues'] ?? null, 30);
+        $opened = $closed = $responded = $noResponse = $unknownResponse = 0;
+        $durations = [];
+        $invalidIssues = false;
+
+        foreach ($issues as $issue) {
+            $created = self::date($issue['createdAt'] ?? null);
+            $closure = self::date($issue['closedAt'] ?? null);
+            if ($created === null || ! in_array($issue['state'] ?? null, ['OPEN', 'CLOSED'], true) || (($issue['state'] ?? null) === 'CLOSED' && $closure === null)) {
+                $invalidIssues = true;
+
+                continue;
+            }
+            if ($created >= $cutoff && $created <= $now) {
+                $opened++;
+                $response = self::response($issue);
+                if ($response === true) {
+                    $responded++;
+                } elseif ($response === false) {
+                    $noResponse++;
+                } else {
+                    $unknownResponse++;
+                }
+            }
+            if (($issue['state'] ?? null) === 'CLOSED' && $closure !== null && $closure >= $cutoff && $closure <= $now) {
+                $closed++;
+                if (($issue['stateReason'] ?? null) === 'COMPLETED' && $created <= $closure) {
+                    $durations[] = ($closure - $created) / 86400;
+                }
+            }
+        }
+
+        $issueConnection = $repo['healthIssues'] ?? null;
+        $hasIssues = self::hasNodes($issueConnection) && ! $invalidIssues;
+        $classified = $responded + $noResponse;
+        $totalIssues = data_get($issueConnection, 'totalCount');
+        $commitConnection = data_get($repo, 'healthBranch.target.history');
+        $commits = self::nodes($commitConnection, 50);
+        $observedCommits = 0;
+        $authors = [];
+        foreach ($commits as $commit) {
+            $when = self::date($commit['committedDate'] ?? null);
+            if ($when === null || $when < $cutoff || $when > $now) {
+                continue;
+            }
+            $observedCommits++;
+            $login = data_get($commit, 'author.user.login');
+            if (is_string($login) && $login !== '' && ! str_ends_with(strtolower($login), '[bot]')) {
+                $login = strtolower($login);
+                $authors[$login] = ($authors[$login] ?? 0) + 1;
+            }
+        }
+        $identified = array_sum($authors);
+        rsort($authors);
+        $concentration = null;
+        $accumulated = 0;
+        foreach ($authors as $index => $count) {
+            $accumulated += $count;
+            if ($accumulated * 2 >= $identified) {
+                $concentration = $index + 1;
+                break;
+            }
+        }
+
+        $releaseConnection = $repo['healthReleases'] ?? null;
+        $releases = [];
+        foreach (self::nodes($releaseConnection, 10) as $release) {
+            $published = self::date($release['publishedAt'] ?? null);
+            if (($release['isDraft'] ?? null) === false && ($release['isPrerelease'] ?? null) === false && $published !== null && $published <= $now) {
+                $releases[] = $published;
+            }
+        }
+        rsort($releases);
+        $intervals = [];
+        for ($i = 1; $i < count($releases); $i++) {
+            $intervals[] = ($releases[$i - 1] - $releases[$i]) / 86400;
+        }
+
+        return [
+            'windowDays' => 90,
+            'observedAt' => gmdate('c', $now),
+            'issuesObserved' => $hasIssues ? count($issues) : null,
+            'issuesTotal' => is_int($totalIssues) ? $totalIssues : null,
+            'issuesPartial' => $invalidIssues || data_get($issueConnection, 'pageInfo.hasNextPage') !== false,
+            'opened' => $hasIssues ? $opened : null,
+            'closed' => $hasIssues ? $closed : null,
+            'net' => $hasIssues ? $opened - $closed : null,
+            'resolutionMedianDays' => self::median($durations),
+            'resolvedSample' => count($durations),
+            'noResponsePercent' => $classified > 0 ? round(100 * $noResponse / $classified, 1) : null,
+            'responseClassified' => $classified,
+            'responseUnknown' => $unknownResponse,
+            'commitsObserved' => self::hasNodes($commitConnection) ? $observedCommits : null,
+            'commitsIdentified' => $identified,
+            'commitsPartial' => data_get($commitConnection, 'pageInfo.hasNextPage') !== false,
+            'contributorsForHalf' => $concentration,
+            'releaseSample' => count($releases),
+            'releaseMedianDays' => self::median($intervals),
+            'releasesPartial' => data_get($releaseConnection, 'pageInfo.hasNextPage') !== false,
+        ];
+    }
+
+    /** @param  array<string, mixed>  $issue */
+    private static function response(array $issue): ?bool
+    {
+        $author = data_get($issue, 'author.login');
+        $comments = $issue['comments'] ?? null;
+        if (! is_string($author) || ! self::hasNodes($comments)) {
+            return null;
+        }
+        $unknown = false;
+        foreach (self::nodes($comments, 5) as $comment) {
+            $login = data_get($comment, 'author.login');
+            $type = data_get($comment, 'author.__typename');
+            if (! is_string($login) || ! is_string($type)) {
+                $unknown = true;
+
+                continue;
+            }
+            if ($type === 'User' && strcasecmp($login, $author) !== 0 && ! str_ends_with(strtolower($login), '[bot]')) {
+                return true;
+            }
+            if (! in_array($type, ['User', 'Bot'], true)) {
+                $unknown = true;
+            }
+        }
+
+        return ! $unknown && data_get($comments, 'pageInfo.hasNextPage') === false ? false : null;
+    }
+
+    private static function hasNodes(mixed $connection): bool
+    {
+        return is_array($connection) && is_array($connection['nodes'] ?? null);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function nodes(mixed $connection, int $limit): array
+    {
+        if (! is_array($connection) || ! is_array($connection['nodes'] ?? null)) {
+            return [];
+        }
+        $nodes = [];
+        foreach (array_slice($connection['nodes'], 0, $limit) as $node) {
+            if (is_array($node)) {
+                $nodes[] = $node;
+            }
+        }
+
+        return $nodes;
+    }
+
+    private static function date(mixed $value): ?int
+    {
+        if (! is_string($value) || ! preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/D', $value)) {
+            return null;
+        }
+        $timestamp = strtotime($value);
+
+        return $timestamp === false ? null : $timestamp;
+    }
+
+    /** @param  list<float|int>  $values */
+    private static function median(array $values): ?float
+    {
+        if ($values === []) {
+            return null;
+        }
+        sort($values);
+        $middle = intdiv(count($values), 2);
+
+        return round(count($values) % 2 === 1 ? $values[$middle] : ($values[$middle - 1] + $values[$middle]) / 2, 1);
+    }
+}

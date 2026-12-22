@@ -14,9 +14,10 @@ class CompareController extends Controller
     public function __invoke(Request $request, GithubService $github): Response
     {
         $requested = $request->query('repos');
+        $healthRequested = $request->query('health') === '1';
 
         if ($requested === null) {
-            return inertia('compare', ['requested' => [], 'results' => [], 'inputError' => null]);
+            return inertia('compare', ['requested' => [], 'results' => [], 'inputError' => null, 'healthRequested' => $healthRequested]);
         }
 
         $validator = Validator::make(['repos' => $requested], [
@@ -28,6 +29,7 @@ class CompareController extends Controller
             return inertia('compare', [
                 'requested' => [],
                 'results' => [],
+                'healthRequested' => $healthRequested,
                 'inputError' => 'Informe dois ou três repositórios públicos distintos no formato proprietário/repositório.',
             ]);
         }
@@ -47,10 +49,13 @@ class CompareController extends Controller
 
             try {
                 [$owner, $name] = explode('/', $path, 2);
-                $repo = $github->getRepository($owner, $name, false);
+                $repo = $healthRequested
+                    ? $github->getRepository($owner, $name, false, true)
+                    : $github->getRepository($owner, $name, false);
 
                 // Require the public-only service contract. Do not expose its README or other fields.
                 $result = [...$result, 'status' => 'available', 'evidence' => [
+                    'health' => $repo['health'] ?? null,
                     'stars' => $repo['stargazerCount'] ?? null,
                     'forks' => $repo['forkCount'] ?? null,
                     'openIssues' => data_get($repo, 'issues.totalCount'),

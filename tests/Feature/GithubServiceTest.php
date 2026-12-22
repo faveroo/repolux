@@ -162,3 +162,23 @@ test('public rate-limit page keeps the upstream retry header', function () {
     Http::fake(['https://api.github.com/graphql' => Http::response(['message' => 'Secondary rate limit'], 403, ['Retry-After' => '120'])]);
     $this->withoutVite()->get('/users/octocat')->assertStatus(429)->assertHeader('Retry-After', '120')->assertInertia(fn (AssertableInertia $page) => $page->component('error')->where('status', 429)->where('retryAfter', '120')->etc());
 });
+
+test('health query is opt-in, bounded, guarded and cached separately', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::sequence()
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture([
+            'healthIssues' => ['totalCount' => 0, 'nodes' => [], 'pageInfo' => ['hasNextPage' => false]],
+        ])]])]);
+    $service = app(GithubService::class);
+    expect($service->getRepository('octocat', 'hello-world')['health'])->toBeNull();
+    Http::assertNotSent(fn ($request) => str_contains($request['query'], 'healthIssues'));
+    $health = $service->getRepository('octocat', 'hello-world', true, true)['health'];
+    expect($health['net'])->toBe(0)->and($health['resolutionMedianDays'])->toBeNull();
+    $service->getRepository('octocat', 'hello-world', true, true);
+    Http::assertSentCount(4);
+    Http::assertSent(fn ($request) => str_contains($request['query'], 'healthIssues: issues(first: 30')
+        && str_contains($request['query'], 'comments(first: 5)')
+        && str_contains($request['query'], 'history(first: 50)'));
+});
