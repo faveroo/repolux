@@ -1,10 +1,11 @@
+import { BookOpen } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { BookOpen } from 'lucide-react';
 
 export function safeMarkdownUrl(value: string, base: string) {
     try {
         const url = new URL(value, base);
+
         return url.protocol === 'https:' && !url.username && !url.password
             ? url.href
             : '';

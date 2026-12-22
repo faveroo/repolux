@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import { GitBranch, Search } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 export function ExplorerShell({ children }: { children: ReactNode }) {
     return (
@@ -38,9 +38,13 @@ export function ExplorerShell({ children }: { children: ReactNode }) {
     );
 }
 export function publicUrl(value: string | null | undefined, host?: string) {
-    if (!value) return undefined;
+    if (!value) {
+return undefined;
+}
+
     try {
         const url = new URL(value);
+
         return url.protocol === 'https:' &&
             !url.username &&
             !url.password &&
@@ -56,8 +60,12 @@ export const numberLabel = (value: number | null | undefined) =>
     value == null ? '—' : new Intl.NumberFormat('pt-BR').format(value);
 
 export function dateLabel(value?: string | null) {
-    if (!value) return 'Não informado';
+    if (!value) {
+return 'Não informado';
+}
+
     const date = new Date(value);
+
     return Number.isNaN(date.getTime())
         ? 'Não informado'
         : new Intl.DateTimeFormat('pt-BR', {

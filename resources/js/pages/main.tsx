@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
 import { ArrowRight, BookOpen, Search, Users } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { ExplorerShell } from '@/components/ExplorerShell';
 
 export default function Main() {
@@ -11,6 +11,7 @@ export default function Main() {
         event.preventDefault();
         post('/search');
     }
+
     return (
         <ExplorerShell>
             <Head title="Explorar perfis" />

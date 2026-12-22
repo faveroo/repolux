@@ -7,7 +7,6 @@ import {
     CircleDot,
     GitCommitHorizontal,
 } from 'lucide-react';
-import type { RepositoryType } from '@/types';
 import {
     ExplorerShell,
     dateLabel,
@@ -17,12 +16,14 @@ import {
 } from '@/components/ExplorerShell';
 import { Readme } from '@/components/Readme';
 import { getLangColor } from '@/lib/colors';
+import type { RepositoryType } from '@/types';
 
 export default function Repository() {
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
-    if (!repo)
-        return (
+
+    if (!repo) {
+return (
             <ExplorerShell>
                 <Head title="Repositório indisponível" />
                 <div className="panel empty">
@@ -34,6 +35,8 @@ export default function Repository() {
                 </div>
             </ExplorerShell>
         );
+}
+
     const searchedUser =
         props.searchedUser &&
         /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(
@@ -61,6 +64,7 @@ export default function Repository() {
             Icon: GitCommitHorizontal,
         },
     ];
+
     return (
         <ExplorerShell>
             <Head title={repo.nameWithOwner} />

@@ -1,8 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { ArrowUpRight, BookOpen, MapPin, Search, Star } from 'lucide-react';
-import type { PageProps, Repos } from '@/types';
-import { Organizations } from '@/components/Organizations';
+import { useState } from 'react';
 import {
     ExplorerShell,
     dateLabel,
@@ -10,7 +8,9 @@ import {
     pathSegment,
     publicUrl,
 } from '@/components/ExplorerShell';
+import { Organizations } from '@/components/Organizations';
 import { getLangColor } from '@/lib/colors';
+import type { PageProps, Repos } from '@/types';
 
 export default function Profile() {
     const { props } = usePage<PageProps>();
@@ -52,8 +52,9 @@ export default function Profile() {
                   ? [...previous, keyOf(repo)]
                   : previous,
         );
-    if (!user)
-        return (
+
+    if (!user) {
+return (
             <ExplorerShell>
                 <Head title="Perfil indisponível" />
                 <div className="panel empty">
@@ -65,7 +66,10 @@ export default function Profile() {
                 </div>
             </ExplorerShell>
         );
+}
+
     const avatar = publicUrl(user.avatarUrl, 'avatars.githubusercontent.com');
+
     return (
         <ExplorerShell>
             <Head title={user.name || user.login} />
