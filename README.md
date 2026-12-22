@@ -6,7 +6,7 @@ A privacy-focused explorer for public GitHub profiles and repositories built wit
 
 ## Local development
 
-PHP 8.4+, Composer 2, Node 24 LTS.
+PHP 8.4.1+, Composer 2, Node 24 LTS.
 
 ```bash
 composer install
@@ -17,7 +17,7 @@ php artisan wayfinder:generate --with-form
 composer run dev
 ```
 
-Set `GITHUB_TOKEN` **only in the local untracked `.env` file** or as a runtime secret on your hosting service. Create a dedicated, expiring, fine-grained [GitHub personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) with public-repository read-only access only. Never give it private repository, organization or write permissions. Do not add it to VITE_ variables, CI fixtures, Docker build arguments, shell history or the repository. Tests use synthetic GitHub responses.
+Set `REPOLUX_GITHUB_TOKEN` **only in the local untracked `.env` file** or as a runtime secret on your hosting service (server-only Codespaces secret is supported). Create a dedicated, expiring, fine-grained [GitHub personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) with public-repository read-only access only. Never give it private repository, organization or write permissions. Do not add it to VITE_ variables, CI fixtures, Docker build arguments, shell history or the repository. Tests use synthetic GitHub responses.
 
 ```bash
 php artisan test

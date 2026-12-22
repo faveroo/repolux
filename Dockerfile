@@ -21,4 +21,4 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-di
 ENV APP_NAME=Repolux APP_ENV=production APP_DEBUG=false CACHE_STORE=file SESSION_DRIVER=file QUEUE_CONNECTION=sync PORT=10000
 EXPOSE 10000
 USER www-data
-CMD ["sh", "-c", "test -n \"$APP_KEY\" && test -n \"$GITHUB_TOKEN\" && exec php artisan serve --host=0.0.0.0 --port=\"${PORT:-10000}\""]
+CMD ["sh", "-c", "test -n \"$APP_KEY\" && test -n \"${REPOLUX_GITHUB_TOKEN:-${GITHUB_TOKEN:-}}\" && exec php artisan serve --host=0.0.0.0 --port=\"${PORT:-10000}\""]
