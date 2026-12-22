@@ -84,6 +84,6 @@ class CompareController extends Controller
             $results[] = $result;
         }
 
-        return inertia('compare', ['requested' => $requested, 'results' => $results, 'inputError' => null]);
+        return inertia('compare', ['requested' => $requested, 'results' => $results, 'inputError' => null, 'healthRequested' => $healthRequested]);
     }
 }
