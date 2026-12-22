@@ -1,4 +1,7 @@
+import type { AnalysisSection } from '@/components/AnalysisTabs';
+import { RadarCoverage } from '@/components/ContributionRadar';
 import { numberLabel } from '@/components/ExplorerShell';
+import { IssueCoverage } from '@/components/RepositoryHealth';
 import {
     barPercent,
     comparisonScale,
@@ -102,7 +105,9 @@ function MetricChart({
     unit?: string;
     fixed?: number;
 }) {
-    const maximum = comparisonScale(projects.map(value), fixed);
+    const values = projects.map(value);
+    const maximum = comparisonScale(values, fixed);
+    const hasValue = values.some((item) => observedNumber(item) !== null);
 
     return (
         <section className="comparison-chart">
@@ -124,10 +129,16 @@ function MetricChart({
                     </li>
                 ))}
             </ol>
-            <p className="comparison-axis muted">
-                <span>0{unit}</span>
-                <span>{valueLabel(maximum, unit)}</span>
-            </p>
+            {hasValue ? (
+                <p className="comparison-axis muted">
+                    <span>0{unit}</span>
+                    <span>{valueLabel(maximum, unit)}</span>
+                </p>
+            ) : (
+                <p className="muted comparison-context">
+                    Sem valores para comparar.
+                </p>
+            )}
         </section>
     );
 }
@@ -140,39 +151,32 @@ function radar(project: ChartProject) {
     return project.evidence?.radar;
 }
 
-function issueContext(project: ChartProject) {
+function ProjectIssueCoverage({ project }: { project: ChartProject }) {
     const evidence = health(project);
 
-    if (!evidence || evidence.issuesObserved === null) {
-        return 'Cobertura de issues indisponível.';
-    }
+    return evidence ? (
+        <IssueCoverage health={evidence} />
+    ) : (
+        <p className="muted text-xs">Cobertura indisponível.</p>
+    );
+}
 
-    const coverage =
-        evidence.issuesTotal === null
-            ? numberLabel(evidence.issuesObserved) + ' issues consultadas'
-            : numberLabel(evidence.issuesObserved) +
-              ' de ' +
-              numberLabel(evidence.issuesTotal) +
-              ' issues consultadas';
+function ProjectRadarCoverage({ project }: { project: ChartProject }) {
+    const evidence = radar(project);
 
-    return (
-        coverage +
-        (evidence.issuesPartial ? ' · amostra parcial' : '') +
-        '. Inclui registros de qualquer idade.'
+    return evidence ? (
+        <RadarCoverage radar={evidence} />
+    ) : (
+        <p className="muted text-xs">Cobertura indisponível.</p>
     );
 }
 
 function issueChartContext(project: ChartProject) {
     const evidence = health(project);
 
-    if (hasNoObservedIssueEvents(evidence?.opened, evidence?.closed)) {
-        return (
-            issueContext(project) +
-            ' Nenhuma abertura ou finalização na janela entre as issues observadas.'
-        );
-    }
-
-    return issueContext(project);
+    return hasNoObservedIssueEvents(evidence?.opened, evidence?.closed)
+        ? 'Nenhuma criação ou finalização na janela entre as issues observadas.'
+        : null;
 }
 
 function IssueChart({ projects }: { projects: ChartProject[] }) {
@@ -190,7 +194,7 @@ function IssueChart({ projects }: { projects: ChartProject[] }) {
                 Cada par usa a mesma escala. Issues consultadas não são
                 necessariamente criações ou encerramentos encontrados nessa
                 janela. Encerramentos incluem todos os motivos finais
-                observados; O saldo observado não é a variação real do backlog.
+                observados. O saldo observado não é a variação real do backlog.
             </p>
             <ol className="comparison-issue-groups">
                 {projects.map((project, index) => (
@@ -208,9 +212,12 @@ function IssueChart({ projects }: { projects: ChartProject[] }) {
                             tint={color(index)}
                             label="Encerramentos na janela"
                         />
-                        <p className="comparison-context muted">
-                            {issueChartContext(project)}
-                        </p>
+                        {issueChartContext(project) && (
+                            <p className="comparison-context muted">
+                                {issueChartContext(project)}
+                            </p>
+                        )}
+                        <ProjectIssueCoverage project={project} />
                     </li>
                 ))}
             </ol>
@@ -246,12 +253,19 @@ export function ComparisonCharts({
     projects,
     healthRequested,
     radarRequested,
+    section,
 }: {
     projects: ChartProject[];
     healthRequested: boolean;
     radarRequested: boolean;
+    section: AnalysisSection;
 }) {
-    if (!healthRequested && !radarRequested) {
+    if (
+        section === 'overview' ||
+        (!healthRequested && !radarRequested) ||
+        (section === 'activity' && !healthRequested) ||
+        (section === 'pulls' && !radarRequested)
+    ) {
         return null;
     }
 
@@ -262,7 +276,13 @@ export function ComparisonCharts({
         >
             <div className="comparison-visual-header">
                 <p className="eyebrow">VISÃO COMPARATIVA</p>
-                <h3>O que os dados mostram</h3>
+                <h3>
+                    {section === 'issues'
+                        ? 'Fluxo e respostas de issues'
+                        : section === 'pulls'
+                          ? 'Respostas e encerramentos de pull requests'
+                          : 'Histórico observado do projeto'}
+                </h3>
                 <p className="muted comparison-explanation">
                     A cor identifica o projeto, não sua qualidade. O tamanho das
                     barras compara valores observados na mesma unidade; zero é
@@ -279,11 +299,23 @@ export function ComparisonCharts({
                                       ? 'Não encontrado ou não público'
                                       : 'Dados públicos do GitHub'}
                             </span>
+                            {(section === 'pulls'
+                                ? radar(project)?.observedAt
+                                : (health(project)?.observedAt ??
+                                  radar(project)?.observedAt)) && (
+                                <span className="comparison-context muted">
+                                    Coleta:{' '}
+                                    {section === 'pulls'
+                                        ? radar(project)?.observedAt
+                                        : (health(project)?.observedAt ??
+                                          radar(project)?.observedAt)}
+                                </span>
+                            )}
                         </li>
                     ))}
                 </ul>
             </div>
-            {healthRequested && (
+            {section === 'issues' && healthRequested && (
                 <div className="comparison-chart-grid">
                     <IssueChart projects={projects} />
                     <MetricChart
@@ -296,7 +328,11 @@ export function ComparisonCharts({
                             healthCoverage(
                                 p,
                                 (h) =>
-                                    numberLabel(h.resolvedSample) +
+                                    valueLabel(
+                                        h.issuesRead === null
+                                            ? null
+                                            : h.resolvedSample,
+                                    ) +
                                     ' concluídas na amostra' +
                                     (h.issuesPartial ? ' · parcial' : ''),
                             )
@@ -313,14 +349,24 @@ export function ComparisonCharts({
                             healthCoverage(
                                 p,
                                 (h) =>
-                                    numberLabel(h.responseClassified) +
-                                    ' issues classificadas (com ou sem resposta) · ' +
-                                    numberLabel(h.responseUnknown) +
+                                    valueLabel(h.responseUnanswered) +
+                                    ' sem resposta · ' +
+                                    valueLabel(h.responseResponded) +
+                                    ' com resposta · ' +
+                                    valueLabel(
+                                        h.issuesRead === null
+                                            ? null
+                                            : h.responseUnknown,
+                                    ) +
                                     ' inconclusivas' +
                                     (h.issuesPartial ? ' · parcial' : ''),
                             )
                         }
                     />
+                </div>
+            )}
+            {section === 'activity' && healthRequested && (
+                <div className="comparison-chart-grid">
                     <MetricChart
                         title="Autores para 50% dos commits"
                         explanation="Concentração entre autores identificados na amostra recente da branch padrão."
@@ -356,8 +402,28 @@ export function ComparisonCharts({
                     />
                 </div>
             )}
-            {radarRequested && (
+            {section === 'pulls' && radarRequested && (
                 <div className="comparison-chart-grid">
+                    <section className="comparison-chart comparison-chart-wide">
+                        <h3>Quais PRs entraram na análise?</h3>
+                        <p className="muted comparison-explanation">
+                            A cobertura começa com PRs consultados de qualquer
+                            idade. A análise de respostas usa os criados na
+                            janela de 90 dias e com autor elegível; o total de
+                            encerramentos é independente.
+                        </p>
+                        <ol className="comparison-issue-groups">
+                            {projects.map((project, index) => (
+                                <li key={project.requested}>
+                                    <ProjectLabel
+                                        project={project}
+                                        index={index}
+                                    />
+                                    <ProjectRadarCoverage project={project} />
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
                     <MetricChart
                         title="Mediana até primeira resposta de PR"
                         explanation="Primeira resposta observada de outra conta; PRs criados nos últimos 90 dias."
@@ -368,9 +434,17 @@ export function ComparisonCharts({
                             radarCoverage(
                                 p,
                                 (r) =>
-                                    numberLabel(r.responded) +
+                                    valueLabel(
+                                        r.pullsObserved === null
+                                            ? null
+                                            : r.responded,
+                                    ) +
                                     ' com resposta · ' +
-                                    numberLabel(r.responseLimited) +
+                                    valueLabel(
+                                        r.pullsObserved === null
+                                            ? null
+                                            : r.responseLimited,
+                                    ) +
                                     ' com observação limitada',
                             )
                         }
@@ -387,12 +461,18 @@ export function ComparisonCharts({
                                 p,
                                 (r) =>
                                     valueLabel(r.merged) +
-                                    ' mesclados · ' +
+                                    ' mesclados de ' +
+                                    valueLabel(r.finalizedRecent) +
+                                    ' encerrados · ' +
                                     valueLabel(r.closedWithoutMerge) +
                                     ' encerrados sem merge',
                             )
                         }
                     />
+                </div>
+            )}
+            {section === 'issues' && radarRequested && (
+                <div className="comparison-chart-grid">
                     <MetricChart
                         title="Issues para começar"
                         explanation='Issues atualmente abertas com o rótulo literal "good first issue".'

@@ -42,6 +42,10 @@ test('radar calculates observed response and acceptance using only eligible boun
     expect($result['pullsObserved'])->toBe(6)
         ->and($result['pullsPartial'])->toBeTrue()
         ->and($result['authorsExcluded'])->toBe(1)
+        ->and($result['eligibleRecent'])->toBe(4)
+        ->and($result['eligibleOlder'])->toBe(1)
+        ->and($result['invalidPulls'])->toBe(0)
+        ->and($result['finalizedRecent'])->toBe(2)
         ->and($result['acceptancePercent'])->toBe(50.0)
         ->and($result['responseMedianHours'])->toBe(8.0)
         ->and($result['responded'])->toBe(2)
@@ -71,4 +75,34 @@ test('radar distinguishes missing data, disabled issues and completed empty obse
         ->and($result['responseMedianHours'])->toBeNull()
         ->and($result['starterTotal'])->toBe(0);
     expect(ContributionRadar::calculate(['radarStarterIssues' => $empty, 'hasIssuesEnabled' => false], $now)['starterTotal'])->toBeNull();
+});
+
+test('PR read and response denominators remain disjoint from recent closure events', function () {
+    $author = ['login' => 'contributor', '__typename' => 'User'];
+    $empty = ['nodes' => [], 'pageInfo' => ['hasNextPage' => false]];
+    $base = ['createdAt' => '2026-12-01T00:00:00Z', 'state' => 'OPEN', 'author' => $author, 'comments' => $empty, 'reviews' => $empty];
+    $nodes = array_fill(0, 5, $base);
+    $nodes[] = array_replace($base, ['createdAt' => '2026-05-01T00:00:00Z', 'state' => 'MERGED', 'mergedAt' => '2026-12-15T00:00:00Z']);
+    $result = ContributionRadar::calculate([
+        'radarPulls' => ['totalCount' => 6, 'nodes' => $nodes, 'pageInfo' => ['hasNextPage' => false]],
+    ], strtotime('2026-12-22T00:00:00Z'));
+    expect($result['pullsObserved'])->toBe(6)
+        ->and($result['eligibleRecent'])->toBe(5)
+        ->and($result['eligibleOlder'])->toBe(1)
+        ->and($result['responded'])->toBe(0)
+        ->and($result['unanswered'])->toBe(5)
+        ->and($result['responseUnknown'])->toBe(0)
+        ->and($result['responseMedianHours'])->toBeNull()
+        ->and($result['finalizedRecent'])->toBe(1)
+        ->and($result['merged'])->toBe(1);
+    $nodes[] = array_replace($base, ['author' => ['login' => 'robot', '__typename' => 'Bot']]);
+    $nodes[] = array_replace($base, ['createdAt' => '2027-01-01T00:00:00Z']);
+    $partition = ContributionRadar::calculate([
+        'radarPulls' => ['totalCount' => 8, 'nodes' => $nodes, 'pageInfo' => ['hasNextPage' => false]],
+    ], strtotime('2026-12-22T00:00:00Z'));
+    expect($partition['pullsObserved'])->toBe(8)
+        ->and($partition['eligibleRecent'])->toBe(5)
+        ->and($partition['eligibleOlder'])->toBe(1)
+        ->and($partition['authorsExcluded'])->toBe(1)
+        ->and($partition['invalidPulls'])->toBe(1);
 });

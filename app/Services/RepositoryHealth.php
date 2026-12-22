@@ -17,18 +17,19 @@ final class RepositoryHealth
         $issues = self::nodes($repo['healthIssues'] ?? null, 30);
         $opened = $closed = $responded = $noResponse = $unknownResponse = 0;
         $durations = [];
-        $invalidIssues = false;
+        $invalidIssues = $olderIssues = 0;
 
         foreach ($issues as $issue) {
             $state = $issue['state'] ?? null;
             $created = self::date($issue['createdAt'] ?? null);
             $closure = self::date($issue['closedAt'] ?? null);
-            if ($created === null || ! in_array($state, ['OPEN', 'CLOSED'], true) || ($state === 'CLOSED' && $closure === null)) {
-                $invalidIssues = true;
+            if ($created === null || $created > $now || ! in_array($state, ['OPEN', 'CLOSED'], true)
+                || ($state === 'CLOSED' && ($closure === null || $closure < $created || $closure > $now))) {
+                $invalidIssues++;
 
                 continue;
             }
-            if ($created >= $cutoff && $created <= $now) {
+            if ($created >= $cutoff) {
                 $opened++;
                 $response = self::response($issue);
                 if ($response === true) {
@@ -38,17 +39,21 @@ final class RepositoryHealth
                 } else {
                     $unknownResponse++;
                 }
+            } else {
+                $olderIssues++;
             }
-            if ($state === 'CLOSED' && $closure >= $cutoff && $closure <= $now) {
+            if ($state === 'CLOSED' && $closure >= $cutoff) {
                 $closed++;
-                if (($issue['stateReason'] ?? null) === 'COMPLETED' && $created <= $closure) {
+                if (($issue['stateReason'] ?? null) === 'COMPLETED') {
                     $durations[] = ($closure - $created) / 86400;
                 }
             }
         }
 
         $issueConnection = $repo['healthIssues'] ?? null;
-        $hasIssues = self::hasNodes($issueConnection) && ! $invalidIssues;
+        $rawIssueNodes = data_get($issueConnection, 'nodes');
+        $hasIssuePage = self::hasNodes($issueConnection) && is_array($rawIssueNodes) && count($rawIssueNodes) <= 30;
+        $hasIssues = $hasIssuePage && $invalidIssues === 0;
         $classified = $responded + $noResponse;
         $totalIssues = data_get($issueConnection, 'totalCount');
         $commitConnection = data_get($repo, 'healthBranch.target.history');
@@ -97,14 +102,20 @@ final class RepositoryHealth
             'windowDays' => 90,
             'observedAt' => gmdate('c', $now),
             'issuesObserved' => $hasIssues ? count($issues) : null,
+            'issuesRead' => $hasIssuePage ? count($issues) : null,
+            'issuesCreatedRecent' => $hasIssuePage ? $opened : null,
+            'issuesCreatedOlder' => $hasIssuePage ? $olderIssues : null,
+            'issuesInvalid' => $hasIssuePage ? $invalidIssues : null,
             'issuesTotal' => is_int($totalIssues) ? $totalIssues : null,
-            'issuesPartial' => ! $hasIssues || data_get($issueConnection, 'pageInfo.hasNextPage') !== false,
+            'issuesPartial' => ! $hasIssues || data_get($issueConnection, 'pageInfo.hasNextPage') !== false || ! is_int($totalIssues) || $totalIssues !== count($issues),
             'opened' => $hasIssues ? $opened : null,
             'closed' => $hasIssues ? $closed : null,
             'net' => $hasIssues ? $opened - $closed : null,
             'resolutionMedianDays' => self::median($durations),
             'resolvedSample' => count($durations),
             'noResponsePercent' => $classified > 0 ? round(100 * $noResponse / $classified, 1) : null,
+            'responseResponded' => $hasIssuePage ? $responded : null,
+            'responseUnanswered' => $hasIssuePage ? $noResponse : null,
             'responseClassified' => $classified,
             'responseUnknown' => $unknownResponse,
             'commitsObserved' => self::hasNodes($commitConnection) ? $observedCommits : null,
@@ -122,14 +133,15 @@ final class RepositoryHealth
     {
         $author = data_get($issue, 'author.login');
         $comments = $issue['comments'] ?? null;
-        if (! is_string($author) || ! self::hasNodes($comments)) {
+        $rawComments = data_get($comments, 'nodes');
+        if (! is_string($author) || $author === '' || ! self::hasNodes($comments) || ! is_array($rawComments) || count($rawComments) > 5) {
             return null;
         }
         $unknown = false;
         foreach (self::nodes($comments, 5) as $comment) {
             $login = data_get($comment, 'author.login');
             $type = data_get($comment, 'author.__typename');
-            if (! is_string($login) || ! is_string($type)) {
+            if (! is_string($login) || $login === '' || ! is_string($type)) {
                 $unknown = true;
 
                 continue;

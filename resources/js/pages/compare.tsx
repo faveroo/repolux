@@ -1,6 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import {
+    AnalysisTabs,
+    initialAnalysisSection,
+} from '@/components/AnalysisTabs';
+import type { AnalysisSection } from '@/components/AnalysisTabs';
 import { ComparisonCharts } from '@/components/ComparisonCharts';
 import {
     RadarCoverage,
@@ -114,7 +119,7 @@ const fields: { label: string; render: (e: Evidence) => ReactNode }[] = [
             e.forks === null ? 'Não informado' : numberLabel(e.forks),
     },
     {
-        label: 'Issues abertas',
+        label: 'Issues abertas agora',
         render: (e) =>
             e.openIssues === null ? 'Não informado' : numberLabel(e.openIssues),
     },
@@ -143,6 +148,9 @@ export default function Compare({
     radarRequested = false,
     healthRequested = false,
 }: Props) {
+    const [section, setSection] = useState<AnalysisSection>(() =>
+        initialAnalysisSection(healthRequested, radarRequested),
+    );
     const [includeRadar, setIncludeRadar] = useState(radarRequested);
     const [includeHealth, setIncludeHealth] = useState(healthRequested);
     const [inputs, setInputs] = useState(() =>
@@ -153,6 +161,11 @@ export default function Compare({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const repos = inputs.map((value) => value.trim()).filter(Boolean);
+
+        if (section === 'overview' && (includeHealth || includeRadar)) {
+            setSection(initialAnalysisSection(includeHealth, includeRadar));
+        }
+
         router.get(
             '/compare',
             {
@@ -169,6 +182,120 @@ export default function Compare({
         );
     }
 
+    function loadAnalysis(kind: 'health' | 'radar') {
+        const nextHealth = healthRequested || kind === 'health';
+        const nextRadar = radarRequested || kind === 'radar';
+        setIncludeHealth(nextHealth);
+        setIncludeRadar(nextRadar);
+        router.get(
+            '/compare',
+            {
+                repos: requested,
+                ...(nextHealth ? { health: '1' } : {}),
+                ...(nextRadar ? { radar: '1' } : {}),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    const baseRows = fields.filter((field) => {
+        if (field.label === 'Dados coletados em') {
+            return true;
+        }
+
+        if (section === 'issues') {
+            return field.label === 'Issues abertas agora';
+        }
+
+        if (section === 'activity') {
+            return [
+                'Último push registrado',
+                'Última release publicada',
+            ].includes(field.label);
+        }
+
+        return (
+            section === 'overview' &&
+            ![
+                'Issues abertas agora',
+                'Último push registrado',
+                'Última release publicada',
+            ].includes(field.label)
+        );
+    });
+    const healthIndexes =
+        section === 'issues'
+            ? [0, 6, 1, 2, 3]
+            : section === 'activity'
+              ? [4, 5]
+              : [];
+    const radarIndexes =
+        section === 'pulls' ? [0, 1, 2] : section === 'issues' ? [3] : [];
+    const rows = [
+        ...(healthRequested
+            ? healthIndexes.map((metricIndex) => ({
+                  label: healthMetrics[metricIndex].label,
+                  render: (e: Evidence) => (
+                      <HealthMetricValues
+                          health={e.health}
+                          metricIndex={metricIndex}
+                      />
+                  ),
+              }))
+            : []),
+        ...(radarRequested
+            ? radarIndexes.map((metricIndex) => ({
+                  label: radarMetrics[metricIndex].label,
+                  render: (e: Evidence) => (
+                      <RadarMetricValues
+                          radar={e.radar}
+                          metricIndex={metricIndex}
+                      />
+                  ),
+              }))
+            : []),
+        ...(radarRequested && section === 'pulls'
+            ? [
+                  {
+                      label: 'Cobertura de PRs',
+                      render: (e: Evidence) =>
+                          e.radar ? (
+                              <RadarCoverage radar={e.radar} />
+                          ) : (
+                              'Não disponível'
+                          ),
+                  },
+              ]
+            : []),
+        ...baseRows,
+    ];
+    const sources =
+        section === 'issues'
+            ? [
+                  { path: '/issues', label: 'Issues no GitHub' },
+                  ...(radarRequested
+                      ? [
+                            {
+                                path: '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
+                                label: 'Issues para começar',
+                            },
+                        ]
+                      : []),
+              ]
+            : section === 'pulls'
+              ? [{ path: '/pulls', label: 'Pull requests no GitHub' }]
+              : section === 'activity'
+                ? [
+                      { path: '/commits', label: 'Commits no GitHub' },
+                      { path: '/releases', label: 'Releases no GitHub' },
+                  ]
+                : [{ path: '', label: 'Projeto no GitHub' }];
+
     return (
         <ExplorerShell>
             <Head title="Comparar repositórios · Repolux" />
@@ -179,8 +306,8 @@ export default function Compare({
                         Comparar repositórios
                     </h1>
                     <p className="muted">
-                        Compare até três projetos de proprietários diferentes.
-                        Sem notas ou rankings artificiais.
+                        Compare até três projetos, inclusive do mesmo
+                        proprietário. Sem notas ou rankings artificiais.
                     </p>
                 </div>
             </header>
@@ -276,252 +403,231 @@ export default function Compare({
                                 limite de consultas. Tente mais tarde.
                             </p>
                         )}
-                        <ComparisonCharts
-                            projects={results}
-                            healthRequested={healthRequested}
-                            radarRequested={radarRequested}
-                        />
-                        <details
-                            className="comparison-details"
-                            open={
-                                !healthRequested && !radarRequested
-                                    ? true
-                                    : undefined
-                            }
-                        >
-                            <summary>Dados detalhados e fontes</summary>
-                            <div
-                                className="panel overflow-x-auto"
-                                tabIndex={0}
-                                role="region"
-                                aria-label="Tabela de comparação de repositórios"
+                        <AnalysisTabs active={section} onSelect={setSection}>
+                            {section === 'overview' && (
+                                <p className="muted my-4 text-sm">
+                                    Metadados gerais dos projetos. Escolha uma
+                                    aba para analisar issues, pull requests ou
+                                    atividade sem misturar denominadores.
+                                </p>
+                            )}
+                            {(section === 'issues' || section === 'activity') &&
+                                !healthRequested && (
+                                    <section className="panel my-5">
+                                        <h3>Consulta ampliada de saúde</h3>
+                                        <p className="muted mt-2 mb-3 text-sm">
+                                            Carregue criações, encerramentos e
+                                            respostas de issues, concentração de
+                                            commits e releases. Nenhuma análise
+                                            ampliada ocorre até você solicitar.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="secondary"
+                                            disabled={processing}
+                                            onClick={() =>
+                                                loadAnalysis('health')
+                                            }
+                                        >
+                                            {processing
+                                                ? 'Consultando…'
+                                                : 'Carregar análise de saúde'}
+                                        </button>
+                                    </section>
+                                )}
+                            {section === 'pulls' && !radarRequested && (
+                                <section className="panel my-5">
+                                    <h3>Pull requests e respostas</h3>
+                                    <p className="muted mt-2 mb-3 text-sm">
+                                        Carregue métricas de PRs, respostas de
+                                        outras contas, encerramentos e issues
+                                        para começar.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="secondary"
+                                        disabled={processing}
+                                        onClick={() => loadAnalysis('radar')}
+                                    >
+                                        {processing
+                                            ? 'Consultando…'
+                                            : 'Carregar análise de pull requests'}
+                                    </button>
+                                </section>
+                            )}
+                            {section === 'issues' && !radarRequested && (
+                                <section className="panel my-5">
+                                    <h3>Issues para começar</h3>
+                                    <p className="muted mt-2 mb-3 text-sm">
+                                        Carregue issues abertas com rótulo good
+                                        first issue. Esta consulta também obtém
+                                        métricas de pull requests.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="secondary"
+                                        disabled={processing}
+                                        onClick={() => loadAnalysis('radar')}
+                                    >
+                                        {processing
+                                            ? 'Consultando…'
+                                            : 'Carregar issues para começar'}
+                                    </button>
+                                </section>
+                            )}
+                            <ComparisonCharts
+                                projects={results}
+                                healthRequested={healthRequested}
+                                radarRequested={radarRequested}
+                                section={section}
+                            />
+                            <details
+                                className="comparison-details"
+                                open={section === 'overview' ? true : undefined}
                             >
-                                <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
-                                    <caption className="sr-only">
-                                        Comparação lado a lado de evidências
-                                        públicas do GitHub
-                                    </caption>
-                                    <thead>
-                                        <tr>
-                                            <th
-                                                scope="col"
-                                                className="w-36 p-3"
-                                            >
-                                                Evidência
-                                            </th>
-                                            {results.map((item) => (
+                                <summary>Dados detalhados e fontes</summary>
+                                <div
+                                    className="panel overflow-x-auto"
+                                    tabIndex={0}
+                                    role="region"
+                                    aria-label="Tabela de comparação de repositórios"
+                                >
+                                    <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
+                                        <caption className="sr-only">
+                                            Comparação lado a lado de evidências
+                                            públicas do GitHub
+                                        </caption>
+                                        <thead>
+                                            <tr>
                                                 <th
                                                     scope="col"
-                                                    className="p-3 align-top break-all"
-                                                    key={item.requested}
+                                                    className="w-36 p-3"
                                                 >
-                                                    {item.evidence ? (
-                                                        <a
-                                                            className="underline underline-offset-4"
-                                                            href={source(
-                                                                item.requested,
-                                                            )}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                        >
-                                                            {item.requested}
-                                                        </a>
-                                                    ) : (
-                                                        item.requested
-                                                    )}
-                                                    <p className="muted mt-1 font-normal">
-                                                        {item.status ===
-                                                        'unavailable'
-                                                            ? 'Não encontrado ou não público'
-                                                            : item.status ===
-                                                                'deferred'
-                                                              ? 'Consulta adiada'
-                                                              : 'Fonte: GitHub'}
-                                                    </p>
+                                                    Evidência
                                                 </th>
+                                                {results.map((item) => (
+                                                    <th
+                                                        scope="col"
+                                                        className="p-3 align-top break-all"
+                                                        key={item.requested}
+                                                    >
+                                                        {item.evidence ? (
+                                                            <a
+                                                                className="underline underline-offset-4"
+                                                                href={source(
+                                                                    item.requested,
+                                                                )}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                            >
+                                                                {item.requested}
+                                                            </a>
+                                                        ) : (
+                                                            item.requested
+                                                        )}
+                                                        <p className="muted mt-1 font-normal">
+                                                            {item.status ===
+                                                            'unavailable'
+                                                                ? 'Não encontrado ou não público'
+                                                                : item.status ===
+                                                                    'deferred'
+                                                                  ? 'Consulta adiada'
+                                                                  : 'Fonte: GitHub'}
+                                                        </p>
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {rows.map((field) => (
+                                                <tr
+                                                    key={field.label}
+                                                    className="border-t border-current/15"
+                                                >
+                                                    <th
+                                                        scope="row"
+                                                        className="muted p-3 align-top font-medium"
+                                                    >
+                                                        {field.label}
+                                                    </th>
+                                                    {results.map((item) => (
+                                                        <td
+                                                            key={item.requested}
+                                                            className="p-3 align-top break-words"
+                                                        >
+                                                            {item.evidence
+                                                                ? field.render(
+                                                                      item.evidence,
+                                                                  )
+                                                                : 'Não disponível'}
+                                                        </td>
+                                                    ))}
+                                                </tr>
                                             ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {[
-                                            ...(radarRequested
-                                                ? [
-                                                      {
-                                                          label: 'Cobertura de PRs',
-                                                          render: (
-                                                              e: Evidence,
-                                                          ) =>
-                                                              e.radar ? (
-                                                                  <RadarCoverage
-                                                                      radar={
-                                                                          e.radar
-                                                                      }
-                                                                  />
-                                                              ) : (
-                                                                  'Não disponível'
-                                                              ),
-                                                      },
-                                                      ...radarMetrics.map(
-                                                          (
-                                                              field,
-                                                              metricIndex,
-                                                          ) => ({
-                                                              label: field.label,
-                                                              render: (
-                                                                  e: Evidence,
-                                                              ) => (
-                                                                  <RadarMetricValues
-                                                                      radar={
-                                                                          e.radar
-                                                                      }
-                                                                      metricIndex={
-                                                                          metricIndex
-                                                                      }
-                                                                  />
-                                                              ),
-                                                          }),
-                                                      ),
-                                                  ]
-                                                : []),
-                                            ...(healthRequested
-                                                ? healthMetrics.map(
-                                                      (field, metricIndex) => ({
-                                                          label: field.label,
-                                                          render: (
-                                                              e: Evidence,
-                                                          ) => (
-                                                              <HealthMetricValues
-                                                                  health={
-                                                                      e.health
-                                                                  }
-                                                                  metricIndex={
-                                                                      metricIndex
-                                                                  }
-                                                              />
-                                                          ),
-                                                      }),
-                                                  )
-                                                : []),
-                                            ...fields,
-                                        ].map((field) => (
-                                            <tr
-                                                key={field.label}
-                                                className="border-t border-current/15"
-                                            >
+                                            <tr className="border-t border-current/15">
                                                 <th
                                                     scope="row"
-                                                    className="muted p-3 align-top font-medium"
+                                                    className="muted p-3"
                                                 >
-                                                    {field.label}
+                                                    Verificar fonte
                                                 </th>
                                                 {results.map((item) => (
                                                     <td
                                                         key={item.requested}
-                                                        className="p-3 align-top break-words"
+                                                        className="p-3 align-top"
                                                     >
-                                                        {item.evidence
-                                                            ? field.render(
-                                                                  item.evidence,
-                                                              )
-                                                            : 'Não disponível'}
+                                                        {item.evidence ? (
+                                                            <ul className="space-y-2">
+                                                                {sources.map(
+                                                                    ({
+                                                                        path,
+                                                                        label,
+                                                                    }) => (
+                                                                        <li
+                                                                            key={
+                                                                                path
+                                                                            }
+                                                                        >
+                                                                            <a
+                                                                                className="underline"
+                                                                                href={source(
+                                                                                    item.requested,
+                                                                                    path,
+                                                                                )}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                            >
+                                                                                {
+                                                                                    label
+                                                                                }
+                                                                            </a>
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ul>
+                                                        ) : (
+                                                            'Não disponível'
+                                                        )}
                                                     </td>
                                                 ))}
                                             </tr>
-                                        ))}
-                                        <tr className="border-t border-current/15">
-                                            <th
-                                                scope="row"
-                                                className="muted p-3"
-                                            >
-                                                Verificar fonte
-                                            </th>
-                                            {results.map((item) => (
-                                                <td
-                                                    key={item.requested}
-                                                    className="p-3 align-top"
-                                                >
-                                                    {item.evidence ? (
-                                                        <ul className="space-y-2">
-                                                            <li>
-                                                                <a
-                                                                    className="underline"
-                                                                    href={source(
-                                                                        item.requested,
-                                                                        '/issues',
-                                                                    )}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                >
-                                                                    Issues no
-                                                                    GitHub
-                                                                </a>
-                                                            </li>
-                                                            {radarRequested && (
-                                                                <li>
-                                                                    <a
-                                                                        className="underline"
-                                                                        href={source(
-                                                                            item.requested,
-                                                                            '/pulls',
-                                                                        )}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                    >
-                                                                        PRs no
-                                                                        GitHub
-                                                                    </a>
-                                                                </li>
-                                                            )}
-                                                            {radarRequested && (
-                                                                <li>
-                                                                    <a
-                                                                        className="underline"
-                                                                        href={source(
-                                                                            item.requested,
-                                                                            '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
-                                                                        )}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                    >
-                                                                        Issues
-                                                                        para
-                                                                        começar
-                                                                    </a>
-                                                                </li>
-                                                            )}
-                                                            <li>
-                                                                <a
-                                                                    className="underline"
-                                                                    href={source(
-                                                                        item.requested,
-                                                                        '/releases',
-                                                                    )}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                >
-                                                                    Releases no
-                                                                    GitHub
-                                                                </a>
-                                                            </li>
-                                                        </ul>
-                                                    ) : (
-                                                        'Não disponível'
-                                                    )}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </details>
-                        {radarRequested && <RadarMethodology />}
-                        {healthRequested && <HealthMethodology />}
-                        <p className="muted mt-4 text-sm">
-                            O total de issues abertas não é uma taxa de
-                            resolução. Estrelas e forks não são certificações.
-                            {!radarRequested &&
-                                ' A atividade de pull requests não foi coletada nesta consulta.'}
-                        </p>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                            {radarRequested && section === 'pulls' && (
+                                <RadarMethodology />
+                            )}
+                            {healthRequested &&
+                                (section === 'issues' ||
+                                    section === 'activity') && (
+                                    <HealthMethodology />
+                                )}
+                            <p className="muted mt-4 text-sm">
+                                Dados públicos, não classificação de qualidade
+                                ou segurança.
+                            </p>
+                        </AnalysisTabs>
                     </>
                 ) : (
                     !inputError && (
