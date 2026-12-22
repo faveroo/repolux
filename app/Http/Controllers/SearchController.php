@@ -31,6 +31,9 @@ class SearchController extends Controller
         GithubService $githubService
     ): Response {
         $searchedUser = request('searchedUser');
+        if (!is_string($searchedUser) || !preg_match('/\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z/D', $searchedUser) || strlen($searchedUser) > 39) {
+            $searchedUser = $username;
+        }
 
         return inertia('repository', [
             'repo' => $githubService->getRepository($username, $repo),

@@ -2,214 +2,136 @@
 
 use App\Services\GithubService;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
-    config()->set('services.github.tokens', ['token_primary', 'token_secondary']);
+    config()->set('services.github.token', 'synthetic-test-token');
+    Http::preventStrayRequests();
 });
 
-test('can fetch user profile using combined REST and GraphQL API calls', function () {
-    Http::fake([
-        'https://api.github.com/users/octocat' => Http::response([
-            'login' => 'octocat',
-            'avatar_url' => 'https://avatars.githubusercontent.com/u/5832347?v=4',
-            'name' => 'The Octocat',
-            'company' => '@github',
-            'location' => 'San Francisco',
-            'bio' => 'git cat',
-            'created_at' => '2011-01-25T18:44:36Z',
-            'followers' => 10,
-            'following' => 10,
-            'public_repos' => '2',
-        ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
+function publicRepoFixture(array $overrides = []): array
+{
+    return array_replace([
+        'id' => 'repo-test',
+        'name' => 'hello-world',
+        'nameWithOwner' => 'octocat/hello-world',
+        'description' => 'Synthetic public repository',
+        'owner' => ['login' => 'octocat'],
+        'isPrivate' => false,
+        'visibility' => 'PUBLIC',
+        'stargazerCount' => 12,
+        'forkCount' => 3,
+        'isFork' => false,
+        'isArchived' => false,
+        'languages' => ['totalSize' => 100, 'edges' => [['size' => 60, 'node' => ['name' => 'PHP']]]],
+        'refs' => ['nodes' => [['name' => 'main']]],
+        'object' => ['text' => 'Synthetic README'],
+    ], $overrides);
+}
 
-        'https://api.github.com/graphql' => Http::response([
-            'data' => [
-                'repositoryOwner' => [
-                    'repositories' => [
-                        'nodes' => [
-                            [
-                                'id' => 'MDEwOlJlcG9zaXRvcnkyOTAyOTc=',
-                                'name' => 'hello-world',
-                                'description' => 'first repo',
-                                'stargazerCount' => 12,
-                                'url' => 'https://github.com/octocat/hello-world',
-                                'owner' => [
-                                    'login' => 'octocat',
-                                    'avatarUrl' => 'https://avatars.githubusercontent.com/u/5832347?v=4'
-                                ],
-                                'primaryLanguage' => [
-                                    'name' => 'PHP'
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
-            ]
-        ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
-    ]);
-
-    /** @var GithubService $service */
+test('profile uses a public owner query and never returns private repositories or memberships', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response(['data' => ['repositoryOwner' => [
+        '__typename' => 'User', 'login' => 'octocat', 'avatarUrl' => 'https://avatars.githubusercontent.com/u/1',
+        'organizations' => ['nodes' => [['login' => 'hidden-org']]],
+        'repositories' => ['totalCount' => 1, 'nodes' => [
+            publicRepoFixture(), publicRepoFixture(['name' => 'secret', 'isPrivate' => true, 'visibility' => 'PRIVATE']),
+            publicRepoFixture(['name' => 'collaborator-repo', 'owner' => ['login' => 'other']]),
+        ]],
+    ]]], 200)]);
     $service = app(GithubService::class);
-    $profile = $service->getProfile('octocat');
-
-    expect($profile)->toBeArray()
-        ->and($profile['login'])->toBe('octocat')
-        ->and($profile['name'])->toBe('The Octocat')
-        ->and($profile['repos'])->toHaveCount(1)
-        ->and($profile['repos'][0]['name'])->toBe('hello-world');
+    $profile = $service->getProfile('Octocat');
+    expect($profile['repos'])->toHaveCount(1)
+        ->and($profile['repos'][0]['name'])->toBe('hello-world')
+        ->and($profile['organizations'])->toBeNull();
+    expect($service->getProfile('octocat'))->toBe($profile);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request['variables'] === ['login' => 'octocat']
+        && str_contains($request['query'], 'privacy: PUBLIC')
+        && !str_contains($request['query'], 'organizations'));
 });
 
-test('can fetch repository information using REST and GraphQL API calls', function () {
-    Http::fake([
-        'https://api.github.com/graphql' => Http::sequence()
-            ->push([
-                'data' => [
-                    'repository' => [
-                        'id' => 'repo-123',
-                        'name' => 'hello-world',
-                        'nameWithOwner' => 'octocat/hello-world',
-                        'description' => 'My first repo',
-                        'stargazerCount' => 42,
-                        'forkCount' => 5,
-                        'url' => 'https://github.com/octocat/hello-world',
-                        'homepageUrl' => 'https://octocat.github.io',
-                        'defaultBranchRef' => [
-                            'name' => 'main',
-                            'target' => [
-                                'history' => [
-                                    'totalCount' => 150
-                                ]
-                            ]
-                        ],
-                        'watchers' => [
-                            'totalCount' => 10
-                        ],
-                        'issues' => [
-                            'totalCount' => 3
-                        ],
-                        'owner' => [
-                            'login' => 'octocat',
-                            'avatarUrl' => 'https://avatars.githubusercontent.com/u/5832347?v=4',
-                            'url' => 'https://github.com/octocat',
-                            'name' => 'The Octocat'
-                        ]
-                    ]
-                ]
-            ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000'])
-            ->push([
-                'data' => [
-                    'repository' => [
-                        'refs' => [
-                            'nodes' => [
-                                [
-                                    'name' => 'main',
-                                    'target' => [
-                                        'committedDate' => '2026-06-29T12:00:00Z'
-                                    ]
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
-            ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
-
-        'https://api.github.com/repos/octocat/hello-world/languages' => Http::response([
-            'PHP' => 60000,
-            'TypeScript' => 40000
-        ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
-    ]);
-
-    /** @var GithubService $service */
-    $service = app(GithubService::class);
-    $repo = $service->getRepository('octocat', 'hello-world');
-
-    expect($repo)->toBeArray()
-        ->and($repo['name'])->toBe('hello-world')
-        ->and($repo['languages'])->toBe(['PHP' => 60.0, 'TypeScript' => 40.0])
-        ->and($repo['latest_branch'])->toBe('main');
+test('private repository rejected before content query', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response(['data' => ['repository' => publicRepoFixture(['isPrivate' => true, 'visibility' => 'PRIVATE'])]])]);
+    try {
+        app(GithubService::class)->getRepository('octocat', 'hello-world');
+        $this->fail('Private repository should not be displayed.');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(404);
+    }
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => !str_contains($request['query'], 'README.md'));
 });
 
-test('rotates tokens when rate limit is exceeded', function () {
-    Http::fake([
-        'https://api.github.com/users/octocat' => Http::sequence()
-            ->push([], 403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) (time() + 3600)])
-            ->push([
-                'login' => 'octocat',
-                'avatar_url' => 'https://avatars.githubusercontent.com/u/5832347?v=4',
-                'name' => 'The Octocat',
-                'company' => '@github',
-                'location' => 'San Francisco',
-                'bio' => 'git cat',
-                'created_at' => '2011-01-25T18:44:36Z',
-                'followers' => 10,
-                'following' => 10,
-                'public_repos' => '2',
-            ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
-
-        'https://api.github.com/graphql' => Http::response([
-            'data' => [
-                'repositoryOwner' => [
-                    'repositories' => [
-                        'nodes' => []
-                    ]
-                ]
-            ]
-        ], 200, ['X-RateLimit-Remaining' => '5000', 'X-RateLimit-Reset' => '1700000000']),
-    ]);
-
-    /** @var GithubService $service */
+test('public repository checks visibility twice, retains observed time and uses full language denominator', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::sequence()
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])]);
     $service = app(GithubService::class);
-    $profile = $service->getProfile('octocat');
-
-    expect($profile)->toBeArray()
-        ->and($profile['login'])->toBe('octocat');
+    $repo = $service->getRepository('Octocat', 'Hello-World');
+    expect($repo['languages'])->toBe(['PHP' => 60.0])
+        ->and($repo['latest_branch'])->toBe('main')
+        ->and($repo['object']['text'])->toBe('Synthetic README')
+        ->and($repo['observedAt'])->toBeString();
+    expect($service->getRepository('octocat', 'hello-world'))->toBe($repo);
+    Http::assertSentCount(2);
 });
 
-test('throws ValidationException when REST call returns 404', function () {
-    Http::fake([
-        'https://api.github.com/repos/octocat/hello-world/languages' => Http::response([], 404),
-        'https://api.github.com/graphql' => Http::response([
-            'data' => [
-                'repository' => [
-                    'id' => 'repo-123',
-                    'name' => 'hello-world',
-                    'nameWithOwner' => 'octocat/hello-world',
-                    'description' => 'My first repo',
-                    'stargazerCount' => 42,
-                    'forkCount' => 5,
-                    'url' => 'https://github.com/octocat/hello-world',
-                    'homepageUrl' => 'https://octocat.github.io',
-                    'defaultBranchRef' => [
-                        'name' => 'main',
-                        'target' => [
-                            'history' => [
-                                'totalCount' => 150
-                            ]
-                        ]
-                    ],
-                    'watchers' => [
-                        'totalCount' => 10
-                    ],
-                    'issues' => [
-                        'totalCount' => 3
-                    ],
-                    'owner' => [
-                        'login' => 'octocat',
-                        'avatarUrl' => 'https://avatars.githubusercontent.com/u/5832347?v=4',
-                        'url' => 'https://github.com/octocat',
-                        'name' => 'The Octocat'
-                    ]
-                ]
-            ]
-        ]),
-    ]);
+test('repository changing visibility aborts without caching content', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::sequence()
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture(['visibility' => 'PRIVATE', 'isPrivate' => true])]])]);
+    try {
+        app(GithubService::class)->getRepository('octocat', 'hello-world');
+        $this->fail('Private repository should not be displayed.');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(404);
+    }
+    Http::assertSentCount(2);
+});
 
-    /** @var GithubService $service */
-    $service = app(GithubService::class);
+test('GraphQL 200 rate-limit error blocks subsequent upstream requests until reset', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response([
+        'errors' => [['type' => 'RATE_LIMITED', 'message' => 'rate limit exceeded']],
+    ], 200, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) (time() + 600)])]);
+    foreach (['octocat', 'someone'] as $login) {
+        try {
+            app(GithubService::class)->getProfile($login);
+            $this->fail('Rate limiting should stop requests.');
+        } catch (HttpException $e) {
+            expect($e->getStatusCode())->toBe(429)->and((int) $e->getHeaders()['Retry-After'])->toBeGreaterThan(0);
+        }
+    }
+    Http::assertSentCount(1);
+});
 
-    $this->expectException(ValidationException::class);
-    $this->expectExceptionMessage('Erro ao procurar linguagens');
+test('secondary rate limit honours Retry-After and does not rotate credentials', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response(['message' => 'Secondary rate limit'], 403, ['Retry-After' => '120'])]);
+    try {
+        app(GithubService::class)->getProfile('octocat');
+        $this->fail('Rate limiting should stop requests.');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(429)->and($e->getHeaders()['Retry-After'])->toBe('120');
+    }
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer synthetic-test-token'));
+});
 
-    $service->getRepository('octocat', 'hello-world');
+test('invalid route input makes no upstream request', function () {
+    foreach (['https://evil.example/foo', '..', 'with space'] as $login) {
+        try {
+            app(GithubService::class)->getProfile($login);
+            $this->fail('Invalid login should not be displayed.');
+        } catch (HttpException $e) {
+            expect($e->getStatusCode())->toBe(404);
+        }
+    }
+    Http::assertNothingSent();
+});
+
+test('search accepts handles and exact github profile URLs, rejects unrelated URLs', function () {
+    $this->post('/search', ['username' => '@octocat'])->assertRedirect('/users/octocat');
+    $this->post('/search', ['username' => 'https://github.com/octocat/'])->assertRedirect('/users/octocat');
+    $this->post('/search', ['username' => 'https://evil.example/octocat'])->assertSessionHasErrors('username');
+    $this->post('/search', ['username' => 'https://github.com/octocat/repo'])->assertSessionHasErrors('username');
+    Http::assertNothingSent();
 });
