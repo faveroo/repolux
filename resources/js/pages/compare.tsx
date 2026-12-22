@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { ComparisonCharts } from '@/components/ComparisonCharts';
 import {
     RadarCoverage,
     RadarMethodology,
@@ -275,81 +276,123 @@ export default function Compare({
                                 limite de consultas. Tente mais tarde.
                             </p>
                         )}
-                        <div
-                            className="panel overflow-x-auto"
-                            tabIndex={0}
-                            role="region"
-                            aria-label="Tabela de comparação de repositórios"
+                        <ComparisonCharts
+                            projects={results}
+                            healthRequested={healthRequested}
+                            radarRequested={radarRequested}
+                        />
+                        <details
+                            className="comparison-details"
+                            open={
+                                !healthRequested && !radarRequested
+                                    ? true
+                                    : undefined
+                            }
                         >
-                            <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
-                                <caption className="sr-only">
-                                    Comparação lado a lado de evidências
-                                    públicas do GitHub
-                                </caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col" className="w-36 p-3">
-                                            Evidência
-                                        </th>
-                                        {results.map((item) => (
+                            <summary>Dados detalhados e fontes</summary>
+                            <div
+                                className="panel overflow-x-auto"
+                                tabIndex={0}
+                                role="region"
+                                aria-label="Tabela de comparação de repositórios"
+                            >
+                                <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
+                                    <caption className="sr-only">
+                                        Comparação lado a lado de evidências
+                                        públicas do GitHub
+                                    </caption>
+                                    <thead>
+                                        <tr>
                                             <th
                                                 scope="col"
-                                                className="p-3 align-top break-all"
-                                                key={item.requested}
+                                                className="w-36 p-3"
                                             >
-                                                {item.evidence ? (
-                                                    <a
-                                                        className="underline underline-offset-4"
-                                                        href={source(
-                                                            item.requested,
-                                                        )}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    >
-                                                        {item.requested}
-                                                    </a>
-                                                ) : (
-                                                    item.requested
-                                                )}
-                                                <p className="muted mt-1 font-normal">
-                                                    {item.status ===
-                                                    'unavailable'
-                                                        ? 'Não encontrado ou não público'
-                                                        : item.status ===
-                                                            'deferred'
-                                                          ? 'Consulta adiada'
-                                                          : 'Fonte: GitHub'}
-                                                </p>
+                                                Evidência
                                             </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {[
-                                        ...(radarRequested
-                                            ? [
-                                                  {
-                                                      label: 'Cobertura de PRs',
-                                                      render: (e: Evidence) =>
-                                                          e.radar ? (
-                                                              <RadarCoverage
-                                                                  radar={
-                                                                      e.radar
-                                                                  }
-                                                              />
-                                                          ) : (
-                                                              'Não disponível'
-                                                          ),
-                                                  },
-                                                  ...radarMetrics.map(
+                                            {results.map((item) => (
+                                                <th
+                                                    scope="col"
+                                                    className="p-3 align-top break-all"
+                                                    key={item.requested}
+                                                >
+                                                    {item.evidence ? (
+                                                        <a
+                                                            className="underline underline-offset-4"
+                                                            href={source(
+                                                                item.requested,
+                                                            )}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                        >
+                                                            {item.requested}
+                                                        </a>
+                                                    ) : (
+                                                        item.requested
+                                                    )}
+                                                    <p className="muted mt-1 font-normal">
+                                                        {item.status ===
+                                                        'unavailable'
+                                                            ? 'Não encontrado ou não público'
+                                                            : item.status ===
+                                                                'deferred'
+                                                              ? 'Consulta adiada'
+                                                              : 'Fonte: GitHub'}
+                                                    </p>
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {[
+                                            ...(radarRequested
+                                                ? [
+                                                      {
+                                                          label: 'Cobertura de PRs',
+                                                          render: (
+                                                              e: Evidence,
+                                                          ) =>
+                                                              e.radar ? (
+                                                                  <RadarCoverage
+                                                                      radar={
+                                                                          e.radar
+                                                                      }
+                                                                  />
+                                                              ) : (
+                                                                  'Não disponível'
+                                                              ),
+                                                      },
+                                                      ...radarMetrics.map(
+                                                          (
+                                                              field,
+                                                              metricIndex,
+                                                          ) => ({
+                                                              label: field.label,
+                                                              render: (
+                                                                  e: Evidence,
+                                                              ) => (
+                                                                  <RadarMetricValues
+                                                                      radar={
+                                                                          e.radar
+                                                                      }
+                                                                      metricIndex={
+                                                                          metricIndex
+                                                                      }
+                                                                  />
+                                                              ),
+                                                          }),
+                                                      ),
+                                                  ]
+                                                : []),
+                                            ...(healthRequested
+                                                ? healthMetrics.map(
                                                       (field, metricIndex) => ({
                                                           label: field.label,
                                                           render: (
                                                               e: Evidence,
                                                           ) => (
-                                                              <RadarMetricValues
-                                                                  radar={
-                                                                      e.radar
+                                                              <HealthMetricValues
+                                                                  health={
+                                                                      e.health
                                                                   }
                                                                   metricIndex={
                                                                       metricIndex
@@ -357,130 +400,120 @@ export default function Compare({
                                                               />
                                                           ),
                                                       }),
-                                                  ),
-                                              ]
-                                            : []),
-                                        ...(healthRequested
-                                            ? healthMetrics.map(
-                                                  (field, metricIndex) => ({
-                                                      label: field.label,
-                                                      render: (e: Evidence) => (
-                                                          <HealthMetricValues
-                                                              health={e.health}
-                                                              metricIndex={
-                                                                  metricIndex
-                                                              }
-                                                          />
-                                                      ),
-                                                  }),
-                                              )
-                                            : []),
-                                        ...fields,
-                                    ].map((field) => (
-                                        <tr
-                                            key={field.label}
-                                            className="border-t border-current/15"
-                                        >
+                                                  )
+                                                : []),
+                                            ...fields,
+                                        ].map((field) => (
+                                            <tr
+                                                key={field.label}
+                                                className="border-t border-current/15"
+                                            >
+                                                <th
+                                                    scope="row"
+                                                    className="muted p-3 align-top font-medium"
+                                                >
+                                                    {field.label}
+                                                </th>
+                                                {results.map((item) => (
+                                                    <td
+                                                        key={item.requested}
+                                                        className="p-3 align-top break-words"
+                                                    >
+                                                        {item.evidence
+                                                            ? field.render(
+                                                                  item.evidence,
+                                                              )
+                                                            : 'Não disponível'}
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))}
+                                        <tr className="border-t border-current/15">
                                             <th
                                                 scope="row"
-                                                className="muted p-3 align-top font-medium"
+                                                className="muted p-3"
                                             >
-                                                {field.label}
+                                                Verificar fonte
                                             </th>
                                             {results.map((item) => (
                                                 <td
                                                     key={item.requested}
-                                                    className="p-3 align-top break-words"
+                                                    className="p-3 align-top"
                                                 >
-                                                    {item.evidence
-                                                        ? field.render(
-                                                              item.evidence,
-                                                          )
-                                                        : 'Não disponível'}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                    <tr className="border-t border-current/15">
-                                        <th scope="row" className="muted p-3">
-                                            Verificar fonte
-                                        </th>
-                                        {results.map((item) => (
-                                            <td
-                                                key={item.requested}
-                                                className="p-3 align-top"
-                                            >
-                                                {item.evidence ? (
-                                                    <ul className="space-y-2">
-                                                        <li>
-                                                            <a
-                                                                className="underline"
-                                                                href={source(
-                                                                    item.requested,
-                                                                    '/issues',
-                                                                )}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                            >
-                                                                Issues no GitHub
-                                                            </a>
-                                                        </li>
-                                                        {radarRequested && (
+                                                    {item.evidence ? (
+                                                        <ul className="space-y-2">
                                                             <li>
                                                                 <a
                                                                     className="underline"
                                                                     href={source(
                                                                         item.requested,
-                                                                        '/pulls',
+                                                                        '/issues',
                                                                     )}
                                                                     target="_blank"
                                                                     rel="noreferrer"
                                                                 >
-                                                                    PRs no
+                                                                    Issues no
                                                                     GitHub
                                                                 </a>
                                                             </li>
-                                                        )}
-                                                        {radarRequested && (
+                                                            {radarRequested && (
+                                                                <li>
+                                                                    <a
+                                                                        className="underline"
+                                                                        href={source(
+                                                                            item.requested,
+                                                                            '/pulls',
+                                                                        )}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                    >
+                                                                        PRs no
+                                                                        GitHub
+                                                                    </a>
+                                                                </li>
+                                                            )}
+                                                            {radarRequested && (
+                                                                <li>
+                                                                    <a
+                                                                        className="underline"
+                                                                        href={source(
+                                                                            item.requested,
+                                                                            '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
+                                                                        )}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                    >
+                                                                        Issues
+                                                                        para
+                                                                        começar
+                                                                    </a>
+                                                                </li>
+                                                            )}
                                                             <li>
                                                                 <a
                                                                     className="underline"
                                                                     href={source(
                                                                         item.requested,
-                                                                        '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
+                                                                        '/releases',
                                                                     )}
                                                                     target="_blank"
                                                                     rel="noreferrer"
                                                                 >
-                                                                    Issues para
-                                                                    começar
+                                                                    Releases no
+                                                                    GitHub
                                                                 </a>
                                                             </li>
-                                                        )}
-                                                        <li>
-                                                            <a
-                                                                className="underline"
-                                                                href={source(
-                                                                    item.requested,
-                                                                    '/releases',
-                                                                )}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                            >
-                                                                Releases no
-                                                                GitHub
-                                                            </a>
-                                                        </li>
-                                                    </ul>
-                                                ) : (
-                                                    'Não disponível'
-                                                )}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                                                        </ul>
+                                                    ) : (
+                                                        'Não disponível'
+                                                    )}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
                         {radarRequested && <RadarMethodology />}
                         {healthRequested && <HealthMethodology />}
                         <p className="muted mt-4 text-sm">
