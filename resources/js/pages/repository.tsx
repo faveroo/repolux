@@ -284,7 +284,7 @@ export default function Repository() {
                         ) : (
                             <section className="panel my-5">
                                 <h2>Fluxo recente e respostas</h2>
-                                <p className="muted mb-3 mt-2 text-sm">
+                                <p className="muted mt-2 mb-3 text-sm">
                                     Consulte a amostra de issues, criações,
                                     encerramentos e respostas dos últimos 90
                                     dias. A consulta ampliada é opcional e
@@ -308,7 +308,7 @@ export default function Repository() {
                         ) : (
                             <section className="panel my-5">
                                 <h2>Issues para começar</h2>
-                                <p className="muted mb-3 mt-2 text-sm">
+                                <p className="muted mt-2 mb-3 text-sm">
                                     Carregue issues abertas com o rótulo good
                                     first issue. Esta consulta ampliada também
                                     carrega os indicadores de pull requests.
@@ -334,7 +334,7 @@ export default function Repository() {
                     ) : (
                         <section className="panel my-5">
                             <h2>Pull requests e respostas</h2>
-                            <p className="muted mb-3 mt-2 text-sm">
+                            <p className="muted mt-2 mb-3 text-sm">
                                 Consulte a amostra de PRs recentes, respostas de
                                 outras contas e encerramentos. A consulta é
                                 opcional e também carrega issues para começar.
@@ -391,7 +391,7 @@ export default function Repository() {
                         ) : (
                             <section className="panel my-5">
                                 <h2>Concentração e intervalos</h2>
-                                <p className="muted mb-3 mt-2 text-sm">
+                                <p className="muted mt-2 mb-3 text-sm">
                                     Carregue concentração de commits e cadência
                                     de releases. A consulta ampliada também
                                     carrega indicadores de issues.

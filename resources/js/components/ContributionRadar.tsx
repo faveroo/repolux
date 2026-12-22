@@ -213,7 +213,7 @@ export function ContributionRadarPanel({
                 {[0, 1, 2].map((index) => (
                     <div
                         key={radarMetrics[index].label}
-                        className="border-current/15 border-t pt-3"
+                        className="border-t border-current/15 pt-3"
                     >
                         <dt className="muted text-xs">
                             {radarMetrics[index].label}

@@ -328,7 +328,11 @@ export function ComparisonCharts({
                             healthCoverage(
                                 p,
                                 (h) =>
-                                    numberLabel(h.resolvedSample) +
+                                    valueLabel(
+                                        h.issuesRead === null
+                                            ? null
+                                            : h.resolvedSample,
+                                    ) +
                                     ' concluídas na amostra' +
                                     (h.issuesPartial ? ' · parcial' : ''),
                             )
@@ -349,7 +353,11 @@ export function ComparisonCharts({
                                     ' sem resposta · ' +
                                     valueLabel(h.responseResponded) +
                                     ' com resposta · ' +
-                                    valueLabel(h.responseUnknown) +
+                                    valueLabel(
+                                        h.issuesRead === null
+                                            ? null
+                                            : h.responseUnknown,
+                                    ) +
                                     ' inconclusivas' +
                                     (h.issuesPartial ? ' · parcial' : ''),
                             )

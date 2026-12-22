@@ -306,8 +306,8 @@ export default function Compare({
                         Comparar repositórios
                     </h1>
                     <p className="muted">
-                        Compare até três projetos de proprietários diferentes.
-                        Sem notas ou rankings artificiais.
+                        Compare até três projetos, inclusive do mesmo
+                        proprietário. Sem notas ou rankings artificiais.
                     </p>
                 </div>
             </header>
@@ -392,7 +392,7 @@ export default function Compare({
                         <h2 className="text-xl font-semibold">
                             Resultado da comparação
                         </h2>
-                        <p className="muted mb-4 mt-2 text-sm">
+                        <p className="muted mt-2 mb-4 text-sm">
                             Métricas são um recorte dos dados do GitHub, podem
                             estar em cache e não medem qualidade ou segurança.
                             Horários em UTC.
@@ -415,7 +415,7 @@ export default function Compare({
                                 !healthRequested && (
                                     <section className="panel my-5">
                                         <h3>Consulta ampliada de saúde</h3>
-                                        <p className="muted mb-3 mt-2 text-sm">
+                                        <p className="muted mt-2 mb-3 text-sm">
                                             Carregue criações, encerramentos e
                                             respostas de issues, concentração de
                                             commits e releases. Nenhuma análise
@@ -438,7 +438,7 @@ export default function Compare({
                             {section === 'pulls' && !radarRequested && (
                                 <section className="panel my-5">
                                     <h3>Pull requests e respostas</h3>
-                                    <p className="muted mb-3 mt-2 text-sm">
+                                    <p className="muted mt-2 mb-3 text-sm">
                                         Carregue métricas de PRs, respostas de
                                         outras contas, encerramentos e issues
                                         para começar.
@@ -458,7 +458,7 @@ export default function Compare({
                             {section === 'issues' && !radarRequested && (
                                 <section className="panel my-5">
                                     <h3>Issues para começar</h3>
-                                    <p className="muted mb-3 mt-2 text-sm">
+                                    <p className="muted mt-2 mb-3 text-sm">
                                         Carregue issues abertas com rótulo good
                                         first issue. Esta consulta também obtém
                                         métricas de pull requests.
@@ -508,7 +508,7 @@ export default function Compare({
                                                 {results.map((item) => (
                                                     <th
                                                         scope="col"
-                                                        className="break-all p-3 align-top"
+                                                        className="p-3 align-top break-all"
                                                         key={item.requested}
                                                     >
                                                         {item.evidence ? (
@@ -542,7 +542,7 @@ export default function Compare({
                                             {rows.map((field) => (
                                                 <tr
                                                     key={field.label}
-                                                    className="border-current/15 border-t"
+                                                    className="border-t border-current/15"
                                                 >
                                                     <th
                                                         scope="row"
@@ -553,7 +553,7 @@ export default function Compare({
                                                     {results.map((item) => (
                                                         <td
                                                             key={item.requested}
-                                                            className="break-words p-3 align-top"
+                                                            className="p-3 align-top break-words"
                                                         >
                                                             {item.evidence
                                                                 ? field.render(
@@ -564,7 +564,7 @@ export default function Compare({
                                                     ))}
                                                 </tr>
                                             ))}
-                                            <tr className="border-current/15 border-t">
+                                            <tr className="border-t border-current/15">
                                                 <th
                                                     scope="row"
                                                     className="muted p-3"

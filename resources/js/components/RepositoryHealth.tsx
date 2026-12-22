@@ -24,13 +24,17 @@ export const healthMetrics = [
         label: 'Mediana até conclusão',
         value: (h: RepositoryHealth) => metric(h.resolutionMedianDays, ' dias'),
         context: (h: RepositoryHealth) =>
-            `${metric(h.resolvedSample)} encerradas como concluídas${h.issuesPartial ? ' · amostra parcial' : ''}`,
+            h.issuesRead === null
+                ? 'Observação indisponível'
+                : `${metric(h.resolvedSample)} encerradas como concluídas${h.issuesPartial ? ' · amostra parcial' : ''}`,
     },
     {
         label: 'Sem resposta de outra conta não identificada como bot',
         value: (h: RepositoryHealth) => metric(h.noResponsePercent, '%'),
         context: (h: RepositoryHealth) =>
-            `${metric(h.responseUnanswered)} sem resposta, ${metric(h.responseResponded)} com resposta, ${metric(h.responseUnknown)} inconclusivas${h.issuesPartial ? ' · amostra parcial' : ''}`,
+            h.issuesRead === null
+                ? 'Observação indisponível'
+                : `${metric(h.responseUnanswered)} sem resposta, ${metric(h.responseResponded)} com resposta, ${metric(h.responseUnknown)} inconclusivas${h.issuesPartial ? ' · amostra parcial' : ''}`,
     },
     {
         label: 'Autores para 50% dos commits identificados',
@@ -189,7 +193,7 @@ export function RepositoryHealthPanel({
                 {selectedIndices.map((index) => (
                     <div
                         key={healthMetrics[index].label}
-                        className="border-current/15 border-t pt-3"
+                        className="border-t border-current/15 pt-3"
                     >
                         <dt className="muted text-xs">
                             {healthMetrics[index].label}
