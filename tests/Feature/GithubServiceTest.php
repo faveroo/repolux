@@ -2,6 +2,7 @@
 
 use App\Services\GithubService;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -150,4 +151,14 @@ test('comparison evidence does not query or cache README content', function () {
     Http::assertSentCount(2);
     Http::assertNotSent(fn ($request) => str_contains($request['query'], 'README.md'));
     Http::assertNotSent(fn ($request) => str_contains($request['query'], 'TAG_COMMIT_DATE'));
+});
+
+test('public lookup returns a branded not-found page indistinguishable from private', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response(['data' => ['repository' => publicRepoFixture(['visibility' => 'PRIVATE', 'isPrivate' => true])]])]);
+    $this->withoutVite()->get('/users/octocat/hello-world')->assertNotFound()->assertInertia(fn (AssertableInertia $page) => $page->component('error')->where('status', 404)->missing('repo')->etc());
+});
+
+test('public rate-limit page keeps the upstream retry header', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response(['message' => 'Secondary rate limit'], 403, ['Retry-After' => '120'])]);
+    $this->withoutVite()->get('/users/octocat')->assertStatus(429)->assertHeader('Retry-After', '120')->assertInertia(fn (AssertableInertia $page) => $page->component('error')->where('status', 429)->where('retryAfter', '120')->etc());
 });
