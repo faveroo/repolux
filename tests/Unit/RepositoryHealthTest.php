@@ -53,6 +53,12 @@ test('repository health uses a 90-day window and excludes ambiguous or non-human
         ],
     ], strtotime('2026-12-22T00:00:00Z'));
     expect($result['opened'])->toBe(3)
+        ->and($result['issuesRead'])->toBe(4)
+        ->and($result['issuesCreatedRecent'])->toBe(3)
+        ->and($result['issuesCreatedOlder'])->toBe(1)
+        ->and($result['issuesInvalid'])->toBe(0)
+        ->and($result['responseResponded'])->toBe(1)
+        ->and($result['responseUnanswered'])->toBe(1)
         ->and($result['closed'])->toBe(3)
         ->and($result['net'])->toBe(0)
         ->and($result['issuesPartial'])->toBeTrue()
@@ -87,4 +93,25 @@ test('incomplete issue observation cannot assert zero flow', function () {
     expect($health['opened'])->toBeNull()
         ->and($health['net'])->toBeNull()
         ->and($health['issuesPartial'])->toBeTrue();
+});
+
+test('read issue coverage partitions dates and invalid records without promising complete event flow', function () {
+    $page = ['totalCount' => 4, 'pageInfo' => ['hasNextPage' => false], 'nodes' => [
+        ['createdAt' => '2026-12-01T00:00:00Z', 'state' => 'OPEN'],
+        ['createdAt' => '2026-01-01T00:00:00Z', 'state' => 'CLOSED', 'closedAt' => '2026-12-10T00:00:00Z', 'stateReason' => 'COMPLETED'],
+        ['createdAt' => '2026-12-01T00:00:00Z', 'state' => 'CLOSED', 'closedAt' => '2026-11-30T00:00:00Z'],
+        ['createdAt' => '2027-01-01T00:00:00Z', 'state' => 'OPEN'],
+    ]];
+    $result = RepositoryHealth::calculate(['healthIssues' => $page], strtotime('2026-12-22T00:00:00Z'));
+    expect($result['issuesRead'])->toBe(4)
+        ->and($result['issuesCreatedRecent'])->toBe(1)
+        ->and($result['issuesCreatedOlder'])->toBe(1)
+        ->and($result['issuesInvalid'])->toBe(2)
+        ->and($result['opened'])->toBeNull()
+        ->and($result['closed'])->toBeNull()
+        ->and($result['net'])->toBeNull()
+        ->and($result['responseResponded'])->toBe(0)
+        ->and($result['responseUnanswered'])->toBe(0)
+        ->and($result['responseUnknown'])->toBe(1)
+        ->and($result['resolvedSample'])->toBe(1);
 });

@@ -18,6 +18,7 @@ final class ContributionRadar
         $totalPulls = data_get($repo, 'radarPulls.totalCount');
         $merged = $closed = $excluded = $invalid = $unanswered = $unknown = $limitedResponses = 0;
         $responseHours = [];
+        $eligibleRecent = $eligibleOlder = 0;
 
         foreach ($pulls['nodes'] ?? [] as $pull) {
             $state = $pull['state'] ?? null;
@@ -43,8 +44,11 @@ final class ContributionRadar
                 }
             }
             if ($created < $cutoff) {
+                $eligibleOlder++;
+
                 continue;
             }
+            $eligibleRecent++;
             $response = self::firstResponse($pull, $author, $created, $now);
             if ($response['seconds'] !== null) {
                 $responseHours[] = $response['seconds'] / 3600;
@@ -86,8 +90,11 @@ final class ContributionRadar
             'pullsObserved' => $pulls === null ? null : count($pulls['nodes']),
             'pullsTotal' => is_int($totalPulls) ? $totalPulls : null,
             'pullsPartial' => $pulls === null || $pulls['partial'] || $invalid > 0 || ! is_int($totalPulls) || $totalPulls !== count($pulls['nodes']),
-            'authorsExcluded' => $excluded,
-            'invalidPulls' => $invalid,
+            'authorsExcluded' => $pulls === null ? null : $excluded,
+            'eligibleRecent' => $pulls === null ? null : $eligibleRecent,
+            'eligibleOlder' => $pulls === null ? null : $eligibleOlder,
+            'finalizedRecent' => $pulls === null ? null : $endedCount,
+            'invalidPulls' => $pulls === null ? null : $invalid,
             'merged' => $pulls === null ? null : $merged,
             'closedWithoutMerge' => $pulls === null ? null : $closed,
             'acceptancePercent' => $endedCount > 0 ? round(100 * $merged / $endedCount, 1) : null,

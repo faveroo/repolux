@@ -4,8 +4,11 @@ export type ContributionRadar = {
     pullsObserved: number | null;
     pullsTotal: number | null;
     pullsPartial: boolean;
-    authorsExcluded: number;
-    invalidPulls: number;
+    authorsExcluded: number | null;
+    invalidPulls: number | null;
+    eligibleRecent: number | null;
+    eligibleOlder: number | null;
+    finalizedRecent: number | null;
     merged: number | null;
     closedWithoutMerge: number | null;
     acceptancePercent: number | null;
@@ -23,6 +26,10 @@ export type RepositoryHealth = {
     windowDays: number;
     observedAt: string;
     issuesObserved: number | null;
+    issuesRead: number | null;
+    issuesCreatedRecent: number | null;
+    issuesCreatedOlder: number | null;
+    issuesInvalid: number | null;
     issuesTotal: number | null;
     issuesPartial: boolean;
     opened: number | null;
@@ -31,6 +38,8 @@ export type RepositoryHealth = {
     resolutionMedianDays: number | null;
     resolvedSample: number;
     noResponsePercent: number | null;
+    responseResponded: number | null;
+    responseUnanswered: number | null;
     responseClassified: number;
     responseUnknown: number;
     commitsObserved: number | null;
