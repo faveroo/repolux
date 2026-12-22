@@ -82,6 +82,7 @@ class GithubService
                     repository(owner: $owner, name: $name) {
                         id name nameWithOwner description stargazerCount forkCount url homepageUrl isPrivate visibility
                         isFork isArchived updatedAt pushedAt licenseInfo { spdxId name }
+                        latestRelease { tagName publishedAt }
                         defaultBranchRef { name target { ... on Commit { history { totalCount } } } }
                         object(expression: "HEAD:README.md") { ... on Blob { text byteSize } }
                         issues(states: OPEN) { totalCount }
@@ -109,7 +110,7 @@ class GithubService
             }
             $readme = $repo['object']['text'] ?? null;
             return [
-                ...$this->fields($repo, ['id','name','nameWithOwner','description','stargazerCount','forkCount','url','homepageUrl','issues','watchers','owner','defaultBranchRef','isFork','isArchived','updatedAt','pushedAt','licenseInfo']),
+                ...$this->fields($repo, ['id','name','nameWithOwner','description','stargazerCount','forkCount','url','homepageUrl','issues','watchers','owner','defaultBranchRef','isFork','isArchived','updatedAt','pushedAt','licenseInfo','latestRelease']),
                 'languages' => $languages,
                 'observedAt' => now()->utc()->toIso8601String(),
                 'latest_branch' => $repo['refs']['nodes'][0]['name'] ?? null,

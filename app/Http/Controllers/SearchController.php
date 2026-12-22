@@ -11,9 +11,15 @@ class SearchController extends Controller
 {
     public function search(SearchRequest $request): RedirectResponse
     {
-        return redirect()->route('user.profile', [
-            'username' => $request->username,
-        ]);
+        $data = $request->validated();
+        if ($data['repo'] !== null) {
+            return redirect()->route('user.repository', [
+                'username' => $data['username'],
+                'repo' => $data['repo'],
+            ]);
+        }
+
+        return redirect()->route('user.profile', ['username' => $data['username']]);
     }
 
     public function profile(

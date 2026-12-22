@@ -132,6 +132,11 @@ test('search accepts handles and exact github profile URLs, rejects unrelated UR
     $this->post('/search', ['username' => '@octocat'])->assertRedirect('/users/octocat');
     $this->post('/search', ['username' => 'https://github.com/octocat/'])->assertRedirect('/users/octocat');
     $this->post('/search', ['username' => 'https://evil.example/octocat'])->assertSessionHasErrors('username');
-    $this->post('/search', ['username' => 'https://github.com/octocat/repo'])->assertSessionHasErrors('username');
+    $this->post('/search', ['username' => 'https://github.com/octocat/repo'])->assertRedirect('/users/octocat/repo');
+    $this->post('/search', ['username' => 'octocat/repo'])->assertRedirect('/users/octocat/repo');
+    $this->post('/search', ['username' => 'octocat', 'repo' => 'injected'])->assertRedirect('/users/octocat');
+    $this->post('/search', ['username' => 'https://github.com/octocat/repo/issues'])->assertSessionHasErrors('username');
+    $this->post('/search', ['username' => 'https://github.com/octocat/repo?token=x'])->assertSessionHasErrors('username');
+    $this->post('/search', ['username' => 'octocat/..'])->assertSessionHasErrors('username');
     Http::assertNothingSent();
 });
