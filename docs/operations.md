@@ -10,6 +10,6 @@ Cache and rate budgets must be shared between concurrent request handlers; a fil
 
 ## Hosting
 
-For a demo, use the supplied Dockerfile with runtime env vars (APP_KEY, APP_ENV=production, APP_DEBUG=false, APP_URL=https://...), REPOLUX_GITHUB_TOKEN, CACHE_STORE=file and SESSION_DRIVER=file. Use the provider's secret mechanism rather than Docker build arguments; the image is built without credentials. The PHP development server in the demo image is not a hardened production server. For public production, use an appropriately hardened TLS/reverse-proxy/PHP runtime, resource limits, and shared rate/cache state. Free hosted services can sleep; no uptime promises.
+The Dockerfile uses non-root FrankenPHP/Caddy, serves only `public/`, caps request bodies, and reads the API credential only at runtime. Render uses one free service, HTTP listener on `$PORT` and TLS at its edge; `APP_URL` can default to `RENDER_EXTERNAL_URL`. Set `APP_KEY`, `REPOLUX_GITHUB_TOKEN`, `APP_ENV=production`, `APP_DEBUG=false`, `CACHE_STORE=file`, and `SESSION_DRIVER=file` via runtime configuration. Do not use build arguments for secrets. Single-instance file cache is ephemeral; the free service may sleep and has no availability guarantee. The container smoke test must pass before release.
 
 No public deployment or source-publication is implied by this repository. Confirm the hosting environment and permissions separately before publishing externally.

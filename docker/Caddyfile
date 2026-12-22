@@ -1,0 +1,29 @@
+{
+    auto_https off
+    admin off
+    frankenphp {
+        num_threads 2
+        max_threads 2
+        max_wait_time 8s
+        php_ini {
+            memory_limit 128M
+            expose_php Off
+            display_errors Off
+            opcache.enable 1
+            opcache.validate_timestamps 0
+        }
+    }
+}
+
+http://:{$PORT:10000} {
+    root * /app/public
+    encode zstd gzip
+    request_body {
+        max_size 64KB
+    }
+    header X-Content-Type-Options nosniff
+    header Referrer-Policy strict-origin-when-cross-origin
+    php_server {
+        env HTTPS {$APP_HTTPS:off}
+    }
+}
