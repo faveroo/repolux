@@ -15,11 +15,6 @@ class SearchRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     protected function prepareForValidation(): void
     {
         $value = $this->input('username');
@@ -28,7 +23,7 @@ class SearchRequest extends FormRequest
             $value = trim($value);
             if (preg_match('~\A(?:https://github\.com/)?([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})/?\z~iD', $value, $match)) {
                 // Reject parent/current path segments rather than treating them as repository names.
-                if (!in_array($match[2], ['.', '..'], true)) {
+                if (! in_array($match[2], ['.', '..'], true)) {
                     $value = $match[1];
                     $repository = $match[2];
                 }
@@ -42,6 +37,7 @@ class SearchRequest extends FormRequest
         $this->merge(['username' => $value, 'repo' => $repository]);
     }
 
+    /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
         return [

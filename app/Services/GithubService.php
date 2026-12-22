@@ -12,6 +12,7 @@ class GithubService
 {
     private const PREFIX = 'github:public:v2:';
 
+    /** @return array<string, mixed> */
     public function getProfile(string $username): array
     {
         $login = $this->login($username);
@@ -41,17 +42,18 @@ class GithubService
                 }
                 GRAPHQL, ['login' => $login]);
             $owner = $data['repositoryOwner'] ?? null;
-            if (!is_array($owner) || strcasecmp((string) ($owner['login'] ?? ''), $login) !== 0) {
+            if (! is_array($owner) || strcasecmp((string) ($owner['login'] ?? ''), $login) !== 0) {
                 abort(404, 'GitHub profile not found.');
             }
             $repos = [];
             foreach (array_slice($owner['repositories']['nodes'] ?? [], 0, 10) as $repo) {
                 if ($this->publicRepository($repo) && strcasecmp($repo['owner']['login'] ?? '', $login) === 0) {
-                    $repos[] = $this->fields($repo, ['id','name','description','stargazerCount','forkCount','url','owner','primaryLanguage','isFork','isArchived','updatedAt','pushedAt','licenseInfo']);
+                    $repos[] = $this->fields($repo, ['id', 'name', 'description', 'stargazerCount', 'forkCount', 'url', 'owner', 'primaryLanguage', 'isFork', 'isArchived', 'updatedAt', 'pushedAt', 'licenseInfo']);
                 }
             }
+
             return [
-                ...$this->fields($owner, ['__typename','login','avatarUrl','name','company','location','createdAt','followers','following']),
+                ...$this->fields($owner, ['__typename', 'login', 'avatarUrl', 'name', 'company', 'location', 'createdAt', 'followers', 'following']),
                 'bio' => $owner['bio'] ?? $owner['description'] ?? null,
                 'repositories' => ['totalCount' => $owner['repositories']['totalCount'] ?? 0],
                 'repos' => $repos,
@@ -61,13 +63,15 @@ class GithubService
         });
     }
 
+    /** @return array<string, mixed> */
     public function getRepository(string $username, string $repository): array
     {
         $owner = $this->login($username);
-        if (!preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
+        if (! preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
             abort(404, 'GitHub repository not found.');
         }
         $name = strtolower($repository);
+
         return $this->cached('repo:'.$owner.':'.$name, function () use ($owner, $name) {
             // Visibility is checked before requesting content and independently checked again below.
             $vars = ['owner' => $owner, 'name' => $name];
@@ -109,8 +113,9 @@ class GithubService
                 }
             }
             $readme = $repo['object']['text'] ?? null;
+
             return [
-                ...$this->fields($repo, ['id','name','nameWithOwner','description','stargazerCount','forkCount','url','homepageUrl','issues','watchers','owner','defaultBranchRef','isFork','isArchived','updatedAt','pushedAt','licenseInfo','latestRelease']),
+                ...$this->fields($repo, ['id', 'name', 'nameWithOwner', 'description', 'stargazerCount', 'forkCount', 'url', 'homepageUrl', 'issues', 'watchers', 'owner', 'defaultBranchRef', 'isFork', 'isArchived', 'updatedAt', 'pushedAt', 'licenseInfo', 'latestRelease']),
                 'languages' => $languages,
                 'observedAt' => now()->utc()->toIso8601String(),
                 'latest_branch' => $repo['refs']['nodes'][0]['name'] ?? null,
@@ -121,12 +126,18 @@ class GithubService
 
     private function login(string $username): string
     {
-        if (!preg_match('/\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z/D', $username) || strlen($username) > 39) {
+        if (! preg_match('/\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z/D', $username) || strlen($username) > 39) {
             abort(404, 'GitHub profile not found.');
         }
+
         return strtolower($username);
     }
 
+    /**
+     * @param  array<string, mixed>  $value
+     * @param  list<string>  $fields
+     * @return array<string, mixed>
+     */
     private function fields(array $value, array $fields): array
     {
         return array_replace(array_fill_keys($fields, null), array_intersect_key($value, array_flip($fields)));
@@ -139,13 +150,17 @@ class GithubService
 
     private function assertPublic(mixed $repo, string $owner, string $name): void
     {
-        if (!$this->publicRepository($repo)
+        if (! $this->publicRepository($repo)
             || strcasecmp($repo['owner']['login'] ?? '', $owner) !== 0
             || strcasecmp($repo['name'] ?? '', $name) !== 0) {
             abort(404, 'GitHub repository not found.');
         }
     }
 
+    /**
+     * @param  callable(): array<string, mixed>  $fetch
+     * @return array<string, mixed>
+     */
     private function cached(string $key, callable $fetch): array
     {
         $key = self::PREFIX.$key;
@@ -161,14 +176,20 @@ class GithubService
             }
             $result = $fetch();
             Cache::put($key, $result, 300);
+
             return $result;
         });
         if ($result === false) {
             throw new HttpException(429, 'GitHub lookup busy. Try again shortly.', null, ['Retry-After' => '3']);
         }
+
         return $result;
     }
 
+    /**
+     * @param  array<string, string>  $variables
+     * @return array<string, mixed>
+     */
     private function query(string $query, array $variables): array
     {
         $blockedUntil = (int) Cache::get(self::PREFIX.'blocked-until', 0);
@@ -176,7 +197,7 @@ class GithubService
             throw new HttpException(429, 'GitHub rate limit reached. Try again later.', null, ['Retry-After' => (string) ($blockedUntil - time())]);
         }
         $token = config('services.github.token');
-        if (!is_string($token) || trim($token) === '') {
+        if (! is_string($token) || trim($token) === '') {
             abort(503, 'GitHub service unavailable.');
         }
         // Cap distinct cache-miss upstream calls independently of individual visitors.
@@ -192,7 +213,7 @@ class GithubService
                 ->post('https://api.github.com/graphql', ['query' => $query, 'variables' => $variables]);
             $body = $response->toPsrResponse()->getBody();
             $raw = '';
-            while (!$body->eof() && strlen($raw) <= 1048576) {
+            while (! $body->eof() && strlen($raw) <= 1048576) {
                 if (microtime(true) >= $deadline) {
                     $body->close();
                     abort(503, 'GitHub request timed out.');
@@ -217,21 +238,21 @@ class GithubService
         $reset = $response->header('X-RateLimit-Reset');
         $errors = is_array($json['errors'] ?? null) ? $json['errors'] : [];
         $rateError = collect($errors)->contains(fn ($error) => is_array($error) && (str_contains(strtolower((string) ($error['message'] ?? '')), 'rate limit') || ($error['type'] ?? '') === 'RATE_LIMITED'));
-        if ($remaining === '0' || $retry !== '' || $rateError || in_array($response->status(), [403,429], true)) {
+        if ($remaining === '0' || $retry !== '' || $rateError || in_array($response->status(), [403, 429], true)) {
             $delay = max(60, ctype_digit($retry) ? (int) $retry : 0, $remaining === '0' && ctype_digit($reset) ? (int) $reset - time() : 0);
             Cache::put(self::PREFIX.'blocked-until', time() + $delay, $delay);
             // A final successful request may still be used, but no new upstream request until reset.
-            if (!$response->successful() || $errors || !is_array($json['data'] ?? null)) {
+            if (! $response->successful() || $errors || ! is_array($json['data'] ?? null)) {
                 throw new HttpException(429, 'GitHub rate limit reached. Try again later.', null, ['Retry-After' => (string) $delay]);
             }
         }
         if ($response->status() === 404 || collect($errors)->contains(fn ($error) => ($error['type'] ?? '') === 'NOT_FOUND')) {
             abort(404, 'GitHub resource not found.');
         }
-        if (!$response->successful() || $errors || !is_array($json['data'] ?? null)) {
+        if (! $response->successful() || $errors || ! is_array($json['data'] ?? null)) {
             abort(503, 'GitHub service unavailable.');
         }
+
         return $json['data'];
     }
 }
-

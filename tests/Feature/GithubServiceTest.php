@@ -47,7 +47,7 @@ test('profile uses a public owner query and never returns private repositories o
     Http::assertSentCount(1);
     Http::assertSent(fn ($request) => $request['variables'] === ['login' => 'octocat']
         && str_contains($request['query'], 'privacy: PUBLIC')
-        && !str_contains($request['query'], 'organizations'));
+        && ! str_contains($request['query'], 'organizations'));
 });
 
 test('private repository rejected before content query', function () {
@@ -59,7 +59,7 @@ test('private repository rejected before content query', function () {
         expect($e->getStatusCode())->toBe(404);
     }
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => !str_contains($request['query'], 'README.md'));
+    Http::assertSent(fn ($request) => ! str_contains($request['query'], 'README.md'));
 });
 
 test('public repository checks visibility twice, retains observed time and uses full language denominator', function () {
