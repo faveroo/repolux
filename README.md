@@ -4,6 +4,14 @@
 
 A privacy-focused explorer for public GitHub profiles and repositories built with Laravel, Inertia, React and TypeScript. No developer ranking or inferred seniority. Inspect the original sources for context.
 
+## Preview
+
+Actual app screens with **synthetic demonstration data** (not live GitHub results).
+
+![Search](docs/screenshots/home.png)
+
+![Repository evidence comparison](docs/screenshots/compare.png)
+
 ## Local development
 
 PHP 8.4.1+, Composer 2, Node 24 LTS.

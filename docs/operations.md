@@ -6,7 +6,7 @@ Repolux reads `REPOLUX_GITHUB_TOKEN` (legacy `GITHUB_TOKEN` and `GITHUB_TOKEN_PR
 
 Keep `.env`, token files and runtime environment secrets private. Never store actual tokens in repository source, artifacts, screenshots, environment examples or Docker image layers. CI exercises fake responses and needs no API token. If a token is exposed, revoke it on GitHub promptly, rotate the runtime secret, check logs and follow GitHub remediation guidance. A GitHub token is not needed for the browser: requests go through the server.
 
-Cache and rate budgets must be shared between concurrent request handlers; a file cache serves a single instance only. Use a shared supported cache before scaling to multiple instances. The application displays only public data and versioned cache keys prevent reuse of older unsafe payloads; no secret values in cache. On rate limits, respect Retry-After or primary reset; no token switching.
+Cache and rate budgets must be shared between concurrent request handlers; a file cache serves a single instance only. Use a shared supported cache before scaling to multiple instances. The application displays only public data and versioned cache keys prevent reuse of older unsafe payloads; no secret values in cache. A previously public result may remain in cache for up to five minutes after its GitHub visibility changes. Expired entries should be physically pruned by a controlled cleanup policy or bounded shared cache before public production. The request budget counts requests, not the actual GraphQL points; the upstream headers/reset are authoritative. On rate limits, respect Retry-After or primary reset; no token switching.
 
 ## Hosting
 

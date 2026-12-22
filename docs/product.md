@@ -20,9 +20,9 @@ The proposed niche: comparing a small set of alternatives using concrete, source
 | Sprint | Outcome | Exit gate |
 |---|---|---|
 | 1 (P0) | Fix public-only boundary; secure Markdown, token, cache and rate limits; modernize dependencies and CI | Public/private/missing mocks, bounded calls, no token in code or logs, audit, build, tests |
-| 2 (P1) | A coherent accessible responsive explorer; public user/repo/organization evidence, search by URL, bounded lists, filters | Desktop/mobile keyboard, empty/error/unknown states, actual browser flows |
+| 2 (P1) | A coherent accessible responsive explorer; public user/repo/organization evidence, search by URL, bounded top-10 list by stars and local filters | Desktop/mobile keyboard, empty/error/unknown states, actual browser flows |
 | 3 (P2) | Compare up to three public repositories via observable facts, source and retrieval time | No invented values or scores, missing side handled explicitly, no secret or private data |
-| Later (P3) | Local shortlist, snapshot/export, optional watches | Real pilot evidence and privacy review; avoid unnecessary polling and storage |
+| Later (P3) | Pagination, local shortlist, snapshot/export, optional watches | Real pilot evidence and privacy review; avoid unnecessary polling and storage |
 
 Validate with five consenting developers choosing among three libraries: find evidence to support their choice in under 60 seconds and open original sources. Measure usability and clarify what data is incomplete; no external outreach without approval.
 
