@@ -10,7 +10,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class GithubService
 {
-    private const PREFIX = 'github:public:v2:';
+    private const PREFIX = 'github:public:v3:';
 
     /** @return array<string, mixed> */
     public function getProfile(string $username): array
@@ -55,7 +55,7 @@ class GithubService
             return [
                 ...$this->fields($owner, ['__typename', 'login', 'avatarUrl', 'name', 'company', 'location', 'createdAt', 'followers', 'following']),
                 'bio' => $owner['bio'] ?? $owner['description'] ?? null,
-                'repositories' => ['totalCount' => $owner['repositories']['totalCount'] ?? 0],
+                'repositories' => ['totalCount' => $owner['repositories']['totalCount'] ?? null],
                 'repos' => $repos,
                 'organizations' => null,
                 'observedAt' => now()->utc()->toIso8601String(),
@@ -64,7 +64,7 @@ class GithubService
     }
 
     /** @return array<string, mixed> */
-    public function getRepository(string $username, string $repository): array
+    public function getRepository(string $username, string $repository, bool $includeReadme = true): array
     {
         $owner = $this->login($username);
         if (! preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
@@ -72,7 +72,7 @@ class GithubService
         }
         $name = strtolower($repository);
 
-        return $this->cached('repo:'.$owner.':'.$name, function () use ($owner, $name) {
+        return $this->cached(($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme) {
             // Visibility is checked before requesting content and independently checked again below.
             $vars = ['owner' => $owner, 'name' => $name];
             $guard = $this->query(<<<'GRAPHQL'
@@ -81,7 +81,7 @@ class GithubService
                 }
                 GRAPHQL, $vars);
             $this->assertPublic($guard['repository'] ?? null, $owner, $name);
-            $data = $this->query(<<<'GRAPHQL'
+            $query = <<<'GRAPHQL'
                 query($owner: String!, $name: String!) {
                     repository(owner: $owner, name: $name) {
                         id name nameWithOwner description stargazerCount forkCount url homepageUrl isPrivate visibility
@@ -95,12 +95,14 @@ class GithubService
                         languages(first: 8, orderBy: {field: SIZE, direction: DESC}) {
                             totalSize edges { size node { name } }
                         }
-                        refs(refPrefix: "refs/heads/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) {
-                            nodes { name }
-                        }
                     }
                 }
-                GRAPHQL, $vars);
+                GRAPHQL;
+            if (! $includeReadme) {
+                // Comparison only needs evidence, never README contents or commit history.
+                $query = str_replace(['object(expression: "HEAD:README.md") { ... on Blob { text byteSize } }', 'target { ... on Commit { history { totalCount } } }'], '', $query);
+            }
+            $data = $this->query($query, $vars);
             $repo = $data['repository'] ?? null;
             $this->assertPublic($repo, $owner, $name);
             $languages = [];
@@ -112,13 +114,12 @@ class GithubService
                     }
                 }
             }
-            $readme = $repo['object']['text'] ?? null;
+            $readme = $includeReadme ? ($repo['object']['text'] ?? null) : null;
 
             return [
                 ...$this->fields($repo, ['id', 'name', 'nameWithOwner', 'description', 'stargazerCount', 'forkCount', 'url', 'homepageUrl', 'issues', 'watchers', 'owner', 'defaultBranchRef', 'isFork', 'isArchived', 'updatedAt', 'pushedAt', 'licenseInfo', 'latestRelease']),
                 'languages' => $languages,
                 'observedAt' => now()->utc()->toIso8601String(),
-                'latest_branch' => $repo['refs']['nodes'][0]['name'] ?? null,
                 'object' => is_string($readme) ? ['text' => mb_strcut($readme, 0, 65536, 'UTF-8')] : null,
             ];
         });

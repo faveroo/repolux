@@ -39,8 +39,8 @@ export function ExplorerShell({ children }: { children: ReactNode }) {
 }
 export function publicUrl(value: string | null | undefined, host?: string) {
     if (!value) {
-return undefined;
-}
+        return undefined;
+    }
 
     try {
         const url = new URL(value);
@@ -61,8 +61,8 @@ export const numberLabel = (value: number | null | undefined) =>
 
 export function dateLabel(value?: string | null) {
     if (!value) {
-return 'Não informado';
-}
+        return 'Não informado';
+    }
 
     const date = new Date(value);
 

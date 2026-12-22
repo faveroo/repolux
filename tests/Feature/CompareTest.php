@@ -33,7 +33,7 @@ test('comparison validates bounded distinct public repository paths before query
 
 test('comparison exposes only bounded evidence and retains null values', function () {
     $github = $this->mock(GithubService::class);
-    $github->shouldReceive('getRepository')->once()->with('a', 'one')->andReturn([
+    $github->shouldReceive('getRepository')->once()->with('a', 'one', false)->andReturn([
         'stargazerCount' => 0,
         'forkCount' => 12,
         'issues' => ['totalCount' => 3],
@@ -46,7 +46,7 @@ test('comparison exposes only bounded evidence and retains null values', functio
         'languages' => ['Rust' => 60.0, 'TypeScript' => 30.0],
         'object' => ['text' => 'Must not appear in compare props'],
     ]);
-    $github->shouldReceive('getRepository')->once()->with('b', 'two')->andReturn([]);
+    $github->shouldReceive('getRepository')->once()->with('b', 'two', false)->andReturn([]);
 
     $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two']]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -64,8 +64,8 @@ test('comparison exposes only bounded evidence and retains null values', functio
 
 test('comparison does not distinguish a missing repository from a nonpublic one', function () {
     $github = $this->mock(GithubService::class);
-    $github->shouldReceive('getRepository')->once()->with('a', 'one')->andThrow(new HttpException(404));
-    $github->shouldReceive('getRepository')->once()->with('b', 'two')->andReturn(['stargazerCount' => 4]);
+    $github->shouldReceive('getRepository')->once()->with('a', 'one', false)->andThrow(new HttpException(404));
+    $github->shouldReceive('getRepository')->once()->with('b', 'two', false)->andReturn(['stargazerCount' => 4]);
 
     $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two']]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -76,8 +76,8 @@ test('comparison does not distinguish a missing repository from a nonpublic one'
 
 test('comparison stops contacting GitHub after upstream budget failure', function () {
     $github = $this->mock(GithubService::class);
-    $github->shouldReceive('getRepository')->once()->with('a', 'one')->andThrow(new HttpException(429));
-    $github->shouldNotReceive('getRepository')->with('b', 'two');
+    $github->shouldReceive('getRepository')->once()->with('a', 'one', false)->andThrow(new HttpException(429));
+    $github->shouldNotReceive('getRepository')->with('b', 'two', false);
 
     $this->get('/compare?'.http_build_query(['repos' => ['a/one', 'b/two']]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page

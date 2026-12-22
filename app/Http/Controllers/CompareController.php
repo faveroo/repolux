@@ -47,7 +47,7 @@ class CompareController extends Controller
 
             try {
                 [$owner, $name] = explode('/', $path, 2);
-                $repo = $github->getRepository($owner, $name);
+                $repo = $github->getRepository($owner, $name, false);
 
                 // Require the public-only service contract. Do not expose its README or other fields.
                 $result = [...$result, 'status' => 'available', 'evidence' => [

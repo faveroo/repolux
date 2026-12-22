@@ -1,5 +1,6 @@
 export type PageProps = {
     user: {
+        observedAt?: string | null;
         __typename?: 'User' | 'Organization';
         login: string;
         name: string | null;
@@ -14,7 +15,7 @@ export type PageProps = {
             totalCount: number;
         };
         repositories: {
-            totalCount: number;
+            totalCount: number | null;
         };
         repos: Repos[];
         organizations: {
@@ -80,7 +81,6 @@ export type RepositoryType = {
                       };
                   };
               } | null;
-              latest_branch: string;
               latestRelease?: {
                   tagName: string;
                   publishedAt: string | null;

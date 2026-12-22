@@ -24,7 +24,7 @@ function publicRepoFixture(array $overrides = []): array
         'isFork' => false,
         'isArchived' => false,
         'languages' => ['totalSize' => 100, 'edges' => [['size' => 60, 'node' => ['name' => 'PHP']]]],
-        'refs' => ['nodes' => [['name' => 'main']]],
+        'defaultBranchRef' => ['name' => 'main'],
         'object' => ['text' => 'Synthetic README'],
     ], $overrides);
 }
@@ -69,7 +69,7 @@ test('public repository checks visibility twice, retains observed time and uses 
     $service = app(GithubService::class);
     $repo = $service->getRepository('Octocat', 'Hello-World');
     expect($repo['languages'])->toBe(['PHP' => 60.0])
-        ->and($repo['latest_branch'])->toBe('main')
+        ->and($repo['defaultBranchRef']['name'])->toBe('main')
         ->and($repo['object']['text'])->toBe('Synthetic README')
         ->and($repo['observedAt'])->toBeString();
     expect($service->getRepository('octocat', 'hello-world'))->toBe($repo);
@@ -139,4 +139,15 @@ test('search accepts handles and exact github profile URLs, rejects unrelated UR
     $this->post('/search', ['username' => 'https://github.com/octocat/repo?token=x'])->assertSessionHasErrors('username');
     $this->post('/search', ['username' => 'octocat/..'])->assertSessionHasErrors('username');
     Http::assertNothingSent();
+});
+
+test('comparison evidence does not query or cache README content', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::sequence()
+        ->push(['data' => ['repository' => publicRepoFixture()]])
+        ->push(['data' => ['repository' => publicRepoFixture()]])]);
+    $repo = app(GithubService::class)->getRepository('octocat', 'hello-world', false);
+    expect($repo['object'])->toBeNull();
+    Http::assertSentCount(2);
+    Http::assertNotSent(fn ($request) => str_contains($request['query'], 'README.md'));
+    Http::assertNotSent(fn ($request) => str_contains($request['query'], 'TAG_COMMIT_DATE'));
 });

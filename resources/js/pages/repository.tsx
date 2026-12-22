@@ -23,7 +23,7 @@ export default function Repository() {
     const repo = props.repo;
 
     if (!repo) {
-return (
+        return (
             <ExplorerShell>
                 <Head title="Repositório indisponível" />
                 <div className="panel empty">
@@ -35,7 +35,7 @@ return (
                 </div>
             </ExplorerShell>
         );
-}
+    }
 
     const searchedUser =
         props.searchedUser &&
@@ -153,8 +153,6 @@ return (
                                 {repo.defaultBranchRef?.name ??
                                     'Não disponível'}
                             </dd>
-                            <dt>Branch da última atividade</dt>
-                            <dd>{repo.latest_branch || 'Não disponível'}</dd>
                         </dl>
                         {homepage && (
                             <a

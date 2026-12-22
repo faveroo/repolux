@@ -54,7 +54,7 @@ export default function Profile() {
         );
 
     if (!user) {
-return (
+        return (
             <ExplorerShell>
                 <Head title="Perfil indisponível" />
                 <div className="panel empty">
@@ -66,7 +66,7 @@ return (
                 </div>
             </ExplorerShell>
         );
-}
+    }
 
     const avatar = publicUrl(user.avatarUrl, 'avatars.githubusercontent.com');
 
