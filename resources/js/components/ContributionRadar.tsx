@@ -277,11 +277,15 @@ export function StarterIssuesPanel({
                 {total == null
                     ? 'Não foi possível obter a lista deste rótulo.'
                     : numberLabel(shown.length) +
-                      ' exibidas de ' +
+                      (shown.length === 1 ? ' exibida de ' : ' exibidas de ') +
                       numberLabel(issues.length) +
-                      ' consultadas; ' +
+                      (issues.length === 1
+                          ? ' consultada; '
+                          : ' consultadas; ') +
                       numberLabel(total) +
-                      ' abertas com este rótulo' +
+                      (total === 1
+                          ? ' aberta com este rótulo'
+                          : ' abertas com este rótulo') +
                       (partial ? ' · amostra parcial' : '') +
                       '.'}
             </p>

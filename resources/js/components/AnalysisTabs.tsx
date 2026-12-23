@@ -7,6 +7,7 @@ const sections = [
     { id: 'issues', label: 'Issues' },
     { id: 'pulls', label: 'Pull requests' },
     { id: 'activity', label: 'Atividade e releases' },
+    { id: 'adoption', label: 'Adoção' },
 ] as const;
 
 export type AnalysisSection = (typeof sections)[number]['id'];

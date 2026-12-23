@@ -8,7 +8,9 @@ A privacy-focused explorer for public GitHub profiles and repositories built wit
 
 - Explore public profiles and repositories without ranking developers across projects.
 - Optional repository-local [contributor activity](docs/contributor-ranking.md): observed primary-author commit counts, with coverage and limitations.
-- Compare up to three GitHub projects and inspect issues, pull requests, activity and releases.
+- Compare up to three GitHub projects and inspect issues, pull requests, observed activity over 90 days and releases.
+- Prepare an [adoption brief](docs/adoption-brief.md) with configurable requirements, evidence and a shareable link or Markdown snapshot; no universal score.
+- Discover contribution opportunities under `good first issue` and `help wanted`, with filters and source links.
 - Optional repository health and contribution analyses show sample coverage and distinguish unknown observations from zero.
 
 ## Preview

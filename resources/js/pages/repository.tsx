@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowUpRight,
     GitBranch,
@@ -8,6 +8,7 @@ import {
     GitCommitHorizontal,
 } from 'lucide-react';
 import { useState } from 'react';
+import { AdoptionBrief } from '@/components/AdoptionBrief';
 import {
     AnalysisTabs,
     initialAnalysisSection,
@@ -26,6 +27,8 @@ import {
 } from '@/components/ExplorerShell';
 import { Readme } from '@/components/Readme';
 import { RepositoryHealthPanel } from '@/components/RepositoryHealth';
+import { decodeAdoptionPolicy, illustrativePolicy } from '@/lib/adoption-brief';
+import type { AdoptionPolicy } from '@/lib/adoption-brief';
 import { getLangColor } from '@/lib/colors';
 import type { RepositoryType } from '@/types';
 
@@ -33,8 +36,21 @@ export default function Repository() {
     const { props } = usePage<RepositoryType>();
     const repo = props.repo;
     const [section, setSection] = useState<AnalysisSection>(() =>
-        initialAnalysisSection(Boolean(repo?.health), Boolean(repo?.radar)),
+        typeof window !== 'undefined' &&
+        decodeAdoptionPolicy(window.location.hash)
+            ? 'adoption'
+            : initialAnalysisSection(
+                  Boolean(repo?.health),
+                  Boolean(repo?.radar),
+              ),
     );
+    const [policy, setPolicy] = useState<AdoptionPolicy>(
+        () =>
+            (typeof window !== 'undefined' &&
+                decodeAdoptionPolicy(window.location.hash)) ||
+            illustrativePolicy,
+    );
+    const [processing, setProcessing] = useState(false);
 
     if (!repo) {
         return (
@@ -103,17 +119,67 @@ export default function Repository() {
                         {repo.description || 'Sem descrição fornecida.'}
                     </p>
                 </div>
-                <a
-                    className="primary"
-                    href={gitUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Abrir no GitHub{' '}
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
+                <div className="flex flex-wrap gap-2">
+                    <Link
+                        className="secondary"
+                        href={
+                            '/users/' +
+                            pathSegment(repo.owner.login) +
+                            '/' +
+                            pathSegment(repo.name) +
+                            '/contributors'
+                        }
+                    >
+                        Contribuidores
+                    </Link>
+                    <a
+                        className="primary"
+                        href={gitUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Abrir no GitHub{' '}
+                        <ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+                </div>
             </header>
             <AnalysisTabs active={section} onSelect={setSection}>
+                {section === 'adoption' && (
+                    <AdoptionBrief
+                        subjects={[
+                            {
+                                path: repo.owner.login + '/' + repo.name,
+                                status: 'available',
+                                evidence: {
+                                    archived: repo.isArchived,
+                                    pushedAt: repo.pushedAt,
+                                    observedAt: repo.observedAt,
+                                    license: repo.licenseInfo?.spdxId,
+                                    latestRelease: repo.latestRelease,
+                                    health: repo.health,
+                                },
+                            },
+                        ]}
+                        policy={policy}
+                        onChange={setPolicy}
+                        kind="repository"
+                        healthRequested={Boolean(repo.health)}
+                        radarRequested={Boolean(repo.radar)}
+                        processing={processing}
+                        onLoadHealth={() =>
+                            router.get(
+                                healthUrl,
+                                {},
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                    onStart: () => setProcessing(true),
+                                    onFinish: () => setProcessing(false),
+                                },
+                            )
+                        }
+                    />
+                )}
                 {section === 'overview' && (
                     <>
                         <section
@@ -307,11 +373,12 @@ export default function Repository() {
                             />
                         ) : (
                             <section className="panel my-5">
-                                <h2>Issues para começar</h2>
+                                <h2>Issues para contribuir</h2>
                                 <p className="muted mt-2 mb-3 text-sm">
-                                    Carregue issues abertas com o rótulo good
-                                    first issue. Esta consulta ampliada também
-                                    carrega os indicadores de pull requests.
+                                    Carregue issues abertas com os rótulos good
+                                    first issue e help wanted. Esta consulta
+                                    ampliada também carrega os indicadores de
+                                    pull requests.
                                 </p>
                                 <Link
                                     className="secondary"
@@ -319,7 +386,7 @@ export default function Repository() {
                                     preserveScroll
                                     preserveState
                                 >
-                                    Carregar issues para começar
+                                    Carregar issues para contribuir
                                 </Link>
                             </section>
                         )}
@@ -337,7 +404,8 @@ export default function Repository() {
                             <p className="muted mt-2 mb-3 text-sm">
                                 Consulte a amostra de PRs recentes, respostas de
                                 outras contas e encerramentos. A consulta é
-                                opcional e também carrega issues para começar.
+                                opcional e também carrega issues para
+                                contribuir.
                             </p>
                             <Link
                                 className="secondary"

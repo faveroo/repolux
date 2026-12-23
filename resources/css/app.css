@@ -987,3 +987,190 @@ input {
         text-align: left;
     }
 }
+
+/* Decision brief: independent requirements, not a score or ranking. */
+.adoption-brief {
+    display: grid;
+    gap: 1.5rem;
+    margin-block: 1.25rem;
+    min-width: 0;
+}
+.adoption-intro {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+.adoption-intro > div {
+    flex: 1 1 22rem;
+    min-width: 0;
+}
+.adoption-intro h2 {
+    margin-block: 0.35rem 0.5rem;
+    font-size: 1.55rem;
+}
+.adoption-policy {
+    min-width: 0;
+}
+.adoption-policy legend {
+    font-weight: 700;
+    padding-inline: 0.4rem;
+}
+.adoption-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    margin-block: 1.1rem;
+}
+.adoption-check {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 44px;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.adoption-check input {
+    flex: none;
+    accent-color: var(--accent);
+    width: 1rem;
+    height: 1rem;
+}
+.adoption-age {
+    display: grid;
+    align-content: center;
+    gap: 0.35rem;
+    margin: 0;
+}
+.adoption-age select,
+.adoption-copy {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem;
+    min-height: 44px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+}
+.adoption-optin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    border-top: 1px solid var(--border);
+    padding-block: 0.8rem;
+}
+.adoption-optin p {
+    flex: 1 1 20rem;
+}
+.adoption-licenses {
+    border-top: 1px solid var(--border);
+    padding-top: 0.55rem;
+}
+.adoption-licenses summary,
+.adoption-brief > details summary {
+    min-height: 44px;
+    display: list-item;
+    align-content: center;
+    cursor: pointer;
+    font-weight: 650;
+}
+.adoption-license-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.2rem 0.8rem;
+}
+.adoption-results-heading h3,
+.adoption-export h3 {
+    font-weight: 650;
+    font-size: 1.15rem;
+    margin-bottom: 0.35rem;
+}
+.adoption-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+    gap: 0.9rem;
+    min-width: 0;
+    align-items: start;
+}
+.adoption-project {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.adoption-project h4 {
+    font-size: 1.08rem;
+    font-weight: 650;
+}
+.adoption-summary {
+    margin: 1rem 0;
+}
+.adoption-summary > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.4rem;
+    border-top: 1px solid var(--border);
+}
+.adoption-summary dd {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.adoption-summary dt {
+    margin: 0;
+}
+.adoption-status {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 0.18rem 0.4rem;
+    font-weight: 650;
+    font-size: 0.76rem;
+    border: 1px solid currentColor;
+}
+.adoption-status-met {
+    color: #a6e9c0;
+}
+.adoption-status-notMet {
+    color: #ffb1a8;
+}
+.adoption-status-unknown {
+    color: #f4d29d;
+}
+.adoption-evidence {
+    margin: 0;
+}
+.adoption-evidence li {
+    border-top: 1px solid var(--border);
+    padding: 0.9rem 0;
+    display: grid;
+    justify-items: start;
+    gap: 0.4rem;
+}
+.adoption-evidence h5 {
+    font-weight: 650;
+    font-size: 0.9rem;
+}
+.adoption-evidence li > p:not(.muted) {
+    font-size: 0.85rem;
+}
+.adoption-export {
+    display: grid;
+    gap: 0.8rem;
+}
+.adoption-export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.adoption-copy {
+    display: block;
+    margin-top: 0.5rem;
+}
+.adoption-brief button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}

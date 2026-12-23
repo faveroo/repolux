@@ -124,6 +124,7 @@ export type RepositoryType = {
               id: number;
               name: string;
               nameWithOwner: string;
+              observedAt?: string | null;
               description: string | null;
               languages: Record<string, number>;
               stargazerCount: number;
