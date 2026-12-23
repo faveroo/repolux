@@ -2,6 +2,7 @@
 
 use App\Services\GithubService;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -202,4 +203,45 @@ test('contribution radar is independently opt-in and guards aggregate cache', fu
         && str_contains($request['query'], 'reviews(first: 5)')
         && ! str_contains($request['query'], 'healthIssues')
         && ! str_contains($request['query'], 'README.md'));
+});
+
+test('local minute quota exposes only the exhausted window retry time', function () {
+    Http::fake();
+    RateLimiter::hit('github:public:v3:hour', 3600);
+    for ($i = 0; $i < 30; $i++) {
+        RateLimiter::hit('github:public:v3:minute', 60);
+    }
+
+    $response = $this->withoutVite()->get('/users/octocat')->assertStatus(429);
+    $delay = (int) $response->headers->get('Retry-After');
+    expect($delay)->toBeGreaterThan(0)->toBeLessThanOrEqual(60);
+    Http::assertNothingSent();
+});
+
+test('local hourly quota prevails when both budgets are exhausted', function () {
+    Http::fake();
+    for ($i = 0; $i < 1200; $i++) {
+        RateLimiter::hit('github:public:v3:hour', 3600);
+        if ($i < 30) {
+            RateLimiter::hit('github:public:v3:minute', 60);
+        }
+    }
+
+    $response = $this->withoutVite()->get('/users/octocat')->assertStatus(429);
+    $delay = (int) $response->headers->get('Retry-After');
+    expect($delay)->toBeGreaterThan(60)->toBeLessThanOrEqual(3600);
+    Http::assertNothingSent();
+});
+
+test('last successful upstream response remains cached during primary quota cooldown', function () {
+    Http::fake(['https://api.github.com/graphql' => Http::response([
+        'data' => ['repositoryOwner' => ['login' => 'octocat']],
+    ], 200, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) (time() + 600)])]);
+
+    $this->withoutVite()->get('/users/octocat')->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('profile')->where('user.login', 'octocat')->etc());
+    $this->get('/users/octocat')->assertOk();
+    $response = $this->get('/users/another')->assertStatus(429);
+    expect((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0);
+    Http::assertSentCount(1);
 });

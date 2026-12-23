@@ -31,3 +31,7 @@ Validate with five consenting developers choosing among three libraries: find ev
 ## Engineering decision for issue #2
 
 Multiple PATs created by the same GitHub user share the main GraphQL budget. A token pool is not a quota bypass. The intended resilience comes from bounded cache, coalescing work, request budgets, and honoring upstream reset or Retry-After. See the [GraphQL rate-limit documentation](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) and [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).
+
+The production client uses one runtime token, a five-minute public-data cache, serialized cache misses, and separate global limits of 30 requests/minute and 1,200 requests/hour. The retry header for a local capacity limit represents only the exhausted window(s); an active but unused hourly budget cannot lengthen a minute-only cooldown. A successful response received when the primary remaining balance reaches zero is still cached, and cached hits do not consume another upstream request during cooldown. Synthetic tests check the user-facing 429 header and zero extra outbound calls.
+
+The original multiple-token rotation proposal is intentionally not planned. The supported alternative avoids defeating GitHub’s upstream limits and preserves the security boundary. Actual usefulness and behavior under live quota consumption still require a consented pilot.
