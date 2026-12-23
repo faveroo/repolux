@@ -1,7 +1,7 @@
 # Repolux: product strategy
 
 **Explore, compare and choose public repositories with evidence.**
-Instead of rating people or creating vanity profile cards, make public repository information easier to evaluate for software developers. Preserve the repository's private visibility; a product may use public GitHub data without publishing proprietary source.
+Instead of rating people or creating vanity profile cards, make public repository information easier to evaluate for software developers. Repolux is public under MIT; deployment credentials and private GitHub data remain out of scope.
 
 ## Market evidence
 
@@ -23,6 +23,8 @@ The proposed niche: comparing a small set of alternatives using concrete, source
 | 2 (P1) | A coherent accessible responsive explorer; public user/repo/organization evidence, search by URL, bounded top-10 list by stars and local filters | Desktop/mobile keyboard, empty/error/unknown states, actual browser flows |
 | 3 (P2) | Compare up to three public repositories via observable facts, source and retrieval time | No invented values or scores, missing side handled explicitly, no secret or private data |
 | Later (P3) | Pagination, local shortlist, snapshot/export, optional watches | Real pilot evidence and privacy review; avoid unnecessary polling and storage |
+
+Contribution discovery enriches the existing bounded radar with two separate issue-label samples (`good first issue`, `help wanted`), exact assignment and discussion counts, local filtering and source links. GitHub's native recommendations and [Good First Issue](https://github.com/DeepSourceCorp/good-first-issue) already discover labels; Repolux's product hypothesis is to pair them with transparent repository activity evidence so a contributor can shortlist and verify opportunities, without inferring task availability or personal quality.
 
 Validate with five consenting developers choosing among three libraries: find evidence to support their choice in under 60 seconds and open original sources. Measure usability and clarify what data is incomplete; no external outreach without approval.
 

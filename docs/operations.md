@@ -12,4 +12,4 @@ Cache and rate budgets must be shared between concurrent request handlers; a fil
 
 The Dockerfile uses non-root FrankenPHP/Caddy, serves only `public/`, caps request bodies, and reads the API credential only at runtime. Render uses one free service, HTTP listener on `$PORT` and TLS at its edge; `APP_URL` can default to `RENDER_EXTERNAL_URL`. Set `APP_KEY`, `REPOLUX_GITHUB_TOKEN`, `APP_ENV=production`, `APP_DEBUG=false`, `CACHE_STORE=file`, and `SESSION_DRIVER=file` via runtime configuration. Do not use build arguments for secrets. Single-instance file cache is ephemeral; the free service may sleep and has no availability guarantee. The container smoke test must pass before release.
 
-No public deployment or source-publication is implied by this repository. Confirm the hosting environment and permissions separately before publishing externally.
+The source repository is public under MIT, and the hosted demo is public. Local deployments must use their own dedicated least-privilege runtime token; publication of this source never authorizes disclosure of credentials, private data or the hosted instance's configuration.
