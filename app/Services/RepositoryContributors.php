@@ -81,7 +81,7 @@ final class RepositoryContributors
         return [
             'branch' => is_string($branch) && strlen($branch) <= 255 ? $branch : null,
             'limit' => self::LIMIT,
-            'total' => $available && $total !== null && $observed !== null && $total >= $observed ? $total : null,
+            'total' => $available && $total !== null && $total >= $observed ? $total : null,
             'observed' => $observed,
             'nodesRead' => $available ? count($nodes) : null,
             'linked' => $available ? count($seen) - $unlinked : null,

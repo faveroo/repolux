@@ -3,6 +3,7 @@
 use App\Services\GithubService;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
     config()->set('services.github.token', 'synthetic-test-token');
@@ -65,6 +66,6 @@ test('visibility is checked again and invalid input sends no upstream requests',
         ->push(['data' => ['repository' => publicContributorRepo()]])
         ->push(['data' => ['repository' => publicContributorRepo(['visibility' => 'PRIVATE', 'isPrivate' => true])]])]);
     $this->withoutVite()->get('/users/octocat/hello-world/contributors')->assertNotFound();
-    expect(fn () => app(GithubService::class)->getRepositoryContributors('octocat', '..'))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => app(GithubService::class)->getRepositoryContributors('octocat', '..'))->toThrow(HttpException::class);
     Http::assertSentCount(2);
 });
