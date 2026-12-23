@@ -318,8 +318,17 @@ class GithubService
             abort(503, 'GitHub service unavailable.');
         }
         // Cap distinct cache-miss upstream calls independently of individual visitors.
-        if (RateLimiter::tooManyAttempts(self::PREFIX.'minute', 30) || RateLimiter::tooManyAttempts(self::PREFIX.'hour', 1200)) {
-            throw new HttpException(429, 'GitHub lookup capacity reached.', null, ['Retry-After' => (string) max(RateLimiter::availableIn(self::PREFIX.'minute'), RateLimiter::availableIn(self::PREFIX.'hour'))]);
+        $minuteExhausted = RateLimiter::tooManyAttempts(self::PREFIX.'minute', 30);
+        $hourExhausted = RateLimiter::tooManyAttempts(self::PREFIX.'hour', 1200);
+        if ($minuteExhausted || $hourExhausted) {
+            // Only an exhausted budget prevents the next request. Other active timers
+            // must not turn a short per-minute cooldown into an hour-long one.
+            $delay = max(
+                1,
+                $minuteExhausted ? RateLimiter::availableIn(self::PREFIX.'minute') : 0,
+                $hourExhausted ? RateLimiter::availableIn(self::PREFIX.'hour') : 0,
+            );
+            throw new HttpException(429, 'GitHub lookup capacity reached.', null, ['Retry-After' => (string) $delay]);
         }
         RateLimiter::hit(self::PREFIX.'minute', 60);
         RateLimiter::hit(self::PREFIX.'hour', 3600);
