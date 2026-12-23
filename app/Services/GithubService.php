@@ -72,7 +72,7 @@ class GithubService
         }
         $name = strtolower($repository);
 
-        return $this->cached(($includeRadar ? 'radar-v2:' : '').($includeHealth ? 'health-v2:' : '').($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme, $includeHealth, $includeRadar) {
+        return $this->cached(($includeRadar ? 'radar-v3:' : '').($includeHealth ? 'health-v2:' : '').($includeReadme ? 'repo:' : 'evidence:').$owner.':'.$name, function () use ($owner, $name, $includeReadme, $includeHealth, $includeRadar) {
             // Visibility is checked before requesting content and independently checked again below.
             $vars = ['owner' => $owner, 'name' => $name];
             $guard = $this->query(<<<'GRAPHQL'
@@ -136,7 +136,12 @@ class GithubService
                         radarStarterIssues: issues(first: 10, states: OPEN, labels: ["good first issue"],
                             orderBy: {field: CREATED_AT, direction: DESC}) {
                             totalCount pageInfo { hasNextPage }
-                            nodes { number title state }
+                            nodes { number title state updatedAt assignees { totalCount } comments { totalCount } }
+                        }
+                        radarHelpIssues: issues(first: 10, states: OPEN, labels: ["help wanted"],
+                            orderBy: {field: CREATED_AT, direction: DESC}) {
+                            totalCount pageInfo { hasNextPage }
+                            nodes { number title state updatedAt assignees { totalCount } comments { totalCount } }
                         }
                         # RADAR_END
                         owner { login avatarUrl url ... on User { name } ... on Organization { name } }

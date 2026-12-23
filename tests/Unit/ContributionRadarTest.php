@@ -54,7 +54,9 @@ test('radar calculates observed response and acceptance using only eligible boun
         ->and($result['responseUnknown'])->toBe(1)
         ->and($result['starterTotal'])->toBe(12)
         ->and($result['starterPartial'])->toBeTrue()
-        ->and($result['starterIssues'])->toBe([['number' => 1, 'title' => 'Fix docs']]);
+        ->and($result['starterIssues'])->toBe([[
+            'number' => 1, 'title' => 'Fix docs', 'updatedAt' => null, 'assigneeCount' => null, 'commentCount' => null,
+        ]]);
     expect(json_encode($result))->not->toContain('reviewer')->not->toContain('commenter');
 });
 
