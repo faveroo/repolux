@@ -1,3 +1,4 @@
+import { IssueTimeline } from '@/components/ActivityTimeline';
 import { numberLabel } from '@/components/ExplorerShell';
 import type { RepositoryHealth } from '@/types';
 
@@ -188,7 +189,12 @@ export function RepositoryHealthPanel({
                 salvo intervalos entre releases. Coleta:{' '}
                 <time dateTime={health.observedAt}>{health.observedAt}</time>.
             </p>
-            {section === 'issues' && <IssueCoverage health={health} />}
+            {section === 'issues' && (
+                <>
+                    <IssueCoverage health={health} />
+                    <IssueTimeline health={health} />
+                </>
+            )}
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {selectedIndices.map((index) => (
                     <div

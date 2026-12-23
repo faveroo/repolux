@@ -1,3 +1,4 @@
+import { PullTimeline } from '@/components/ActivityTimeline';
 import { numberLabel } from '@/components/ExplorerShell';
 import type { ContributionRadar } from '@/types';
 
@@ -209,6 +210,7 @@ export function ContributionRadarPanel({
                 <time dateTime={radar.observedAt}>{radar.observedAt}</time>.
             </p>
             <RadarCoverage radar={radar} />
+            <PullTimeline radar={radar} />
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 {[0, 1, 2].map((index) => (
                     <div
