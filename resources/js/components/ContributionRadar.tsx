@@ -1,4 +1,11 @@
-import { numberLabel } from '@/components/ExplorerShell';
+import { useState } from 'react';
+import { dateLabel, numberLabel } from '@/components/ExplorerShell';
+import { assignmentStatus, filterStarterIssues } from '@/lib/starter-issues';
+import type {
+    AssignmentFilter,
+    IssueSort,
+    StarterIssue,
+} from '@/lib/starter-issues';
 import type { ContributionRadar } from '@/types';
 
 const metric = (value: number | null | undefined, unit = '') =>
@@ -64,9 +71,10 @@ export function RadarMethodology() {
                     mesclados ou encerrados sem merge, com data final dentro da
                     janela. Dados são estados atuais e incluem contribuições de
                     mantenedores; não estimam chance de aceitação de um novo
-                    contribuidor. Issues para começar usam exclusivamente o
-                    rótulo literal good first issue, não garantem
-                    disponibilidade nem dificuldade.
+                    contribuidor. Issues para começar usam dois rótulos
+                    literais, good first issue e help wanted, cada um com
+                    amostra e total próprios. Não garantem disponibilidade nem
+                    dificuldade.
                 </p>
                 <p>
                     Referência:{' '}
@@ -146,49 +154,196 @@ export function RadarCoverage({ radar }: { radar: ContributionRadar }) {
     );
 }
 
+type StarterRadar = ContributionRadar & {
+    starterIssues: StarterIssue[];
+    helpTotal?: number | null;
+    helpPartial?: boolean;
+    helpIssues?: StarterIssue[];
+};
+
+const assignmentLabels = {
+    all: 'Todas da amostra',
+    unassigned: 'Sem responsável atribuído',
+    assigned: 'Com responsável atribuído',
+    unknown: 'Atribuição desconhecida',
+} as const;
+
 export function StarterIssuesPanel({
     radar,
     repoUrl,
+    repositoryName,
 }: {
-    radar: ContributionRadar;
+    radar: StarterRadar;
     repoUrl: string;
+    repositoryName?: string;
 }) {
+    const [label, setLabel] = useState<'good first issue' | 'help wanted'>(
+        'good first issue',
+    );
+    const [assignment, setAssignment] = useState<AssignmentFilter>('all');
+    const [sort, setSort] = useState<IssueSort>('updated');
+    const isStarter = label === 'good first issue';
+    const total = isStarter ? radar.starterTotal : radar.helpTotal;
+    const partial = isStarter ? radar.starterPartial : radar.helpPartial;
+    const issues = isStarter ? radar.starterIssues : (radar.helpIssues ?? []);
+    const shown = filterStarterIssues(issues, assignment, sort);
+    const sourceQuery = encodeURIComponent(
+        'is:issue is:open label:"' + label + '"',
+    );
+
     return (
-        <section className="panel my-5">
-            <h2>Issues para começar</h2>
+        <section
+            className="panel my-5"
+            aria-label={
+                repositoryName
+                    ? 'Issues para contribuir · ' + repositoryName
+                    : 'Issues para contribuir'
+            }
+        >
+            <h2>
+                Issues para contribuir
+                {repositoryName && (
+                    <span className="muted block text-sm">
+                        {repositoryName}
+                    </span>
+                )}
+            </h2>
             <p className="muted mt-2 text-sm">
-                Issues atualmente abertas com o rótulo literal good first issue.
-                Estas issues não garantem disponibilidade ou facilidade. Fonte:
-                GitHub · Coleta:{' '}
+                Issues abertas pelos rótulos literais good first issue e help
+                wanted. Os totais são separados: uma issue pode ter os dois
+                rótulos. Fonte: GitHub · Coleta:{' '}
                 <time dateTime={radar.observedAt}>{radar.observedAt}</time>.
             </p>
-            <p className="mt-4 text-lg">
-                <strong>{metric(radar.starterTotal)}</strong> com o rótulo
+            <p className="mt-4 text-sm">
+                <strong>{metric(radar.starterTotal)}</strong> good first issue
+                {' · '}
+                <strong>{metric(radar.helpTotal)}</strong> help wanted
             </p>
-            <p className="muted text-xs">
-                {radar.starterTotal === null
-                    ? 'Não foi possível obter a lista.'
-                    : numberLabel(radar.starterIssues.length) +
-                      ' listadas' +
-                      (radar.starterPartial ? ' · lista parcial' : '')}
-                .
+            <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-3">
+                <label className="muted flex min-w-0 flex-col gap-1 text-xs">
+                    Rótulo
+                    <select
+                        className="min-h-11 w-full min-w-0"
+                        value={label}
+                        onChange={(event) =>
+                            setLabel(event.currentTarget.value as typeof label)
+                        }
+                    >
+                        <option value="good first issue">
+                            good first issue
+                        </option>
+                        <option value="help wanted">help wanted</option>
+                    </select>
+                </label>
+                <label className="muted flex min-w-0 flex-col gap-1 text-xs">
+                    Atribuição
+                    <select
+                        className="min-h-11 w-full min-w-0"
+                        value={assignment}
+                        onChange={(event) =>
+                            setAssignment(
+                                event.currentTarget.value as AssignmentFilter,
+                            )
+                        }
+                    >
+                        {Object.entries(assignmentLabels).map(
+                            ([value, text]) => (
+                                <option key={value} value={value}>
+                                    {text}
+                                </option>
+                            ),
+                        )}
+                    </select>
+                </label>
+                <label className="muted flex min-w-0 flex-col gap-1 text-xs">
+                    Ordenar amostra
+                    <select
+                        className="min-h-11 w-full min-w-0"
+                        value={sort}
+                        onChange={(event) =>
+                            setSort(event.currentTarget.value as IssueSort)
+                        }
+                    >
+                        <option value="updated">
+                            Atualização mais recente
+                        </option>
+                        <option value="comments">Mais comentários</option>
+                        <option value="sample">Ordem de coleta</option>
+                    </select>
+                </label>
+            </div>
+            <p className="muted mt-3 text-xs" aria-live="polite">
+                {total == null
+                    ? 'Não foi possível obter a lista deste rótulo.'
+                    : numberLabel(shown.length) +
+                      ' exibidas de ' +
+                      numberLabel(issues.length) +
+                      ' consultadas; ' +
+                      numberLabel(total) +
+                      ' abertas com este rótulo' +
+                      (partial ? ' · amostra parcial' : '') +
+                      '.'}
             </p>
-            {radar.starterIssues.length > 0 && (
-                <ul className="mt-3 space-y-2 text-sm">
-                    {radar.starterIssues.map((issue) => (
-                        <li key={issue.number}>
+            {shown.length > 0 && (
+                <ul className="mt-4 space-y-3 text-sm">
+                    {shown.map((issue) => (
+                        <li
+                            key={issue.number}
+                            className="min-w-0 border-t border-current/15 pt-3"
+                        >
                             <a
-                                className="underline"
+                                className="block break-words underline"
                                 href={repoUrl + '/issues/' + issue.number}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
                                 #{issue.number} {issue.title}
                             </a>
+                            <p className="muted mt-1 text-xs">
+                                {assignmentLabels[assignmentStatus(issue)]}
+                                {' · '}
+                                {issue.commentCount == null
+                                    ? 'Comentários não informados'
+                                    : numberLabel(issue.commentCount) +
+                                      ' comentários'}
+                                {' · Atualizada: '}
+                                {dateLabel(issue.updatedAt)}
+                            </p>
                         </li>
                     ))}
                 </ul>
             )}
+            {total !== null && total !== undefined && shown.length === 0 && (
+                <p className="mt-3 text-sm">
+                    {issues.length === 0
+                        ? 'Nenhuma issue observada neste rótulo.'
+                        : 'Nenhuma issue da amostra corresponde ao filtro.'}
+                </p>
+            )}
+            <p className="muted mt-4 text-xs">
+                Até 10 issues mais recentemente criadas por rótulo. Filtrar ou
+                ordenar não consulta mais dados. Atribuição zero não significa
+                que ninguém esteja trabalhando; atualização e número de
+                comentários não comprovam resposta de mantenedores. Leia as
+                instruções e a discussão antes de contribuir.
+            </p>
+            <a
+                className="mt-3 inline-block text-sm underline"
+                href={repoUrl + '/issues?q=' + sourceQuery}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Ver todas com este rótulo no GitHub
+            </a>
+            {' · '}
+            <a
+                className="mt-3 inline-block text-sm underline"
+                href="https://opensource.guide/pt/how-to-contribute/"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Guia de contribuição
+            </a>
         </section>
     );
 }
