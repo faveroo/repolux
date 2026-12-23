@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PullTimeline } from '@/components/ActivityTimeline';
 import { dateLabel, numberLabel } from '@/components/ExplorerShell';
 import { assignmentStatus, filterStarterIssues } from '@/lib/starter-issues';
 import type {
@@ -364,6 +365,7 @@ export function ContributionRadarPanel({
                 <time dateTime={radar.observedAt}>{radar.observedAt}</time>.
             </p>
             <RadarCoverage radar={radar} />
+            <PullTimeline radar={radar} />
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 {[0, 1, 2].map((index) => (
                     <div

@@ -14,6 +14,7 @@ final class ContributionRadar
     public static function calculate(array $repo, int $now): array
     {
         $cutoff = $now - 90 * 86400;
+        $timeline = new ActivityTimeline($now);
         $pulls = self::page($repo['radarPulls'] ?? null, 30);
         $totalPulls = data_get($repo, 'radarPulls.totalCount');
         $merged = $closed = $excluded = $invalid = $unanswered = $unknown = $limitedResponses = 0;
@@ -39,8 +40,10 @@ final class ContributionRadar
             if ($ended !== null && $ended >= $cutoff) {
                 if ($state === 'MERGED') {
                     $merged++;
+                    $timeline->record('merged', $ended);
                 } elseif ($state === 'CLOSED') {
                     $closed++;
+                    $timeline->record('closed', $ended);
                 }
             }
             if ($created < $cutoff) {
@@ -49,6 +52,7 @@ final class ContributionRadar
                 continue;
             }
             $eligibleRecent++;
+            $timeline->record('created', $created);
             $response = self::firstResponse($pull, $author, $created, $now);
             if ($response['seconds'] !== null) {
                 $responseHours[] = $response['seconds'] / 3600;
@@ -86,6 +90,7 @@ final class ContributionRadar
             'responseLimited' => $limitedResponses,
             'unanswered' => $pulls === null ? null : $unanswered,
             'responseUnknown' => $pulls === null ? null : $unknown,
+            'timeline' => $pulls === null || ($invalid > 0 && $invalid === count($pulls['nodes'])) ? null : $timeline->buckets(),
             'starterTotal' => $starters['total'],
             'starterPartial' => $starters['partial'],
             'starterIssues' => $starters['issues'],

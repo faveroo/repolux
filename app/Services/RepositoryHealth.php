@@ -14,6 +14,7 @@ final class RepositoryHealth
     public static function calculate(array $repo, int $now): array
     {
         $cutoff = $now - 90 * 86400;
+        $timeline = new ActivityTimeline($now);
         $issues = self::nodes($repo['healthIssues'] ?? null, 30);
         $opened = $closed = $responded = $noResponse = $unknownResponse = 0;
         $durations = [];
@@ -31,6 +32,7 @@ final class RepositoryHealth
             }
             if ($created >= $cutoff) {
                 $opened++;
+                $timeline->record('created', $created);
                 $response = self::response($issue);
                 if ($response === true) {
                     $responded++;
@@ -44,6 +46,7 @@ final class RepositoryHealth
             }
             if ($state === 'CLOSED' && $closure >= $cutoff) {
                 $closed++;
+                $timeline->record('closed', $closure);
                 if (($issue['stateReason'] ?? null) === 'COMPLETED') {
                     $durations[] = ($closure - $created) / 86400;
                 }
@@ -111,6 +114,7 @@ final class RepositoryHealth
             'opened' => $hasIssues ? $opened : null,
             'closed' => $hasIssues ? $closed : null,
             'net' => $hasIssues ? $opened - $closed : null,
+            'timeline' => $hasIssues ? $timeline->buckets() : null,
             'resolutionMedianDays' => self::median($durations),
             'resolvedSample' => count($durations),
             'noResponsePercent' => $classified > 0 ? round(100 * $noResponse / $classified, 1) : null,
