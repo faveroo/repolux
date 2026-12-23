@@ -189,6 +189,53 @@ class GithubService
         });
     }
 
+    /** @return array<string, mixed> */
+    public function getRepositoryContributors(string $username, string $repository): array
+    {
+        $owner = $this->login($username);
+        if (! preg_match('/\A[A-Za-z0-9_.-]{1,100}\z/D', $repository) || in_array($repository, ['.', '..'], true)) {
+            abort(404, 'GitHub repository not found.');
+        }
+        $name = strtolower($repository);
+
+        // Separate, opt-in cache: ordinary repository/compare views never request author identities.
+        return $this->cached('contributors-v1:'.$owner.':'.$name, function () use ($owner, $name) {
+            $vars = ['owner' => $owner, 'name' => $name];
+            $guard = $this->query(<<<'GRAPHQL'
+                query($owner: String!, $name: String!) {
+                    repository(owner: $owner, name: $name) { name isPrivate visibility owner { login } }
+                }
+                GRAPHQL, $vars);
+            $this->assertPublic($guard['repository'] ?? null, $owner, $name);
+            $data = $this->query(<<<'GRAPHQL'
+                query($owner: String!, $name: String!) {
+                    repository(owner: $owner, name: $name) {
+                        name isPrivate visibility owner { login }
+                        defaultBranchRef {
+                            name
+                            target { ... on Commit {
+                                history(first: 100) {
+                                    totalCount
+                                    pageInfo { hasNextPage }
+                                    nodes { oid committedDate author { user { login } } }
+                                }
+                            } }
+                        }
+                    }
+                }
+                GRAPHQL, $vars);
+            $repo = $data['repository'] ?? null;
+            $this->assertPublic($repo, $owner, $name);
+
+            return [
+                'owner' => $owner,
+                'name' => $name,
+                'observedAt' => now()->utc()->toIso8601String(),
+                ...RepositoryContributors::calculate($repo),
+            ];
+        });
+    }
+
     private function login(string $username): string
     {
         if (! preg_match('/\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z/D', $username) || strlen($username) > 39) {
