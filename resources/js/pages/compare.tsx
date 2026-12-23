@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { AdoptionBrief } from '@/components/AdoptionBrief';
 import {
     AnalysisTabs,
     initialAnalysisSection,
@@ -11,6 +12,7 @@ import {
     RadarCoverage,
     RadarMethodology,
     RadarMetricValues,
+    StarterIssuesPanel,
     radarMetrics,
 } from '@/components/ContributionRadar';
 import { ExplorerShell, numberLabel } from '@/components/ExplorerShell';
@@ -19,6 +21,8 @@ import {
     HealthMetricValues,
     healthMetrics,
 } from '@/components/RepositoryHealth';
+import { decodeAdoptionPolicy, illustrativePolicy } from '@/lib/adoption-brief';
+import type { AdoptionPolicy } from '@/lib/adoption-brief';
 import type { ContributionRadar, RepositoryHealth } from '@/types';
 
 type Evidence = {
@@ -149,7 +153,16 @@ export default function Compare({
     healthRequested = false,
 }: Props) {
     const [section, setSection] = useState<AnalysisSection>(() =>
-        initialAnalysisSection(healthRequested, radarRequested),
+        typeof window !== 'undefined' &&
+        decodeAdoptionPolicy(window.location.hash)
+            ? 'adoption'
+            : initialAnalysisSection(healthRequested, radarRequested),
+    );
+    const [policy, setPolicy] = useState<AdoptionPolicy>(
+        () =>
+            (typeof window !== 'undefined' &&
+                decodeAdoptionPolicy(window.location.hash)) ||
+            illustrativePolicy,
     );
     const [includeRadar, setIncludeRadar] = useState(radarRequested);
     const [includeHealth, setIncludeHealth] = useState(healthRequested);
@@ -404,229 +417,310 @@ export default function Compare({
                             </p>
                         )}
                         <AnalysisTabs active={section} onSelect={setSection}>
-                            {section === 'overview' && (
-                                <p className="muted my-4 text-sm">
-                                    Metadados gerais dos projetos. Escolha uma
-                                    aba para analisar issues, pull requests ou
-                                    atividade sem misturar denominadores.
-                                </p>
-                            )}
-                            {(section === 'issues' || section === 'activity') &&
-                                !healthRequested && (
-                                    <section className="panel my-5">
-                                        <h3>Consulta ampliada de saúde</h3>
-                                        <p className="muted mt-2 mb-3 text-sm">
-                                            Carregue criações, encerramentos e
-                                            respostas de issues, concentração de
-                                            commits e releases. Nenhuma análise
-                                            ampliada ocorre até você solicitar.
+                            {section === 'adoption' ? (
+                                <AdoptionBrief
+                                    subjects={results.map((item) => ({
+                                        path: item.requested,
+                                        status: item.status,
+                                        evidence: item.evidence,
+                                    }))}
+                                    policy={policy}
+                                    onChange={setPolicy}
+                                    kind="compare"
+                                    healthRequested={healthRequested}
+                                    radarRequested={radarRequested}
+                                    processing={processing}
+                                    onLoadHealth={() => loadAnalysis('health')}
+                                />
+                            ) : (
+                                <>
+                                    {section === 'overview' && (
+                                        <p className="muted my-4 text-sm">
+                                            Metadados gerais dos projetos.
+                                            Escolha uma aba para analisar
+                                            issues, pull requests ou atividade
+                                            ou preparar um parecer de adoção.
                                         </p>
-                                        <button
-                                            type="button"
-                                            className="secondary"
-                                            disabled={processing}
-                                            onClick={() =>
-                                                loadAnalysis('health')
-                                            }
-                                        >
-                                            {processing
-                                                ? 'Consultando…'
-                                                : 'Carregar análise de saúde'}
-                                        </button>
-                                    </section>
-                                )}
-                            {section === 'pulls' && !radarRequested && (
-                                <section className="panel my-5">
-                                    <h3>Pull requests e respostas</h3>
-                                    <p className="muted mt-2 mb-3 text-sm">
-                                        Carregue métricas de PRs, respostas de
-                                        outras contas, encerramentos e issues
-                                        para começar.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        className="secondary"
-                                        disabled={processing}
-                                        onClick={() => loadAnalysis('radar')}
-                                    >
-                                        {processing
-                                            ? 'Consultando…'
-                                            : 'Carregar análise de pull requests'}
-                                    </button>
-                                </section>
-                            )}
-                            {section === 'issues' && !radarRequested && (
-                                <section className="panel my-5">
-                                    <h3>Issues para começar</h3>
-                                    <p className="muted mt-2 mb-3 text-sm">
-                                        Carregue issues abertas com rótulo good
-                                        first issue. Esta consulta também obtém
-                                        métricas de pull requests.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        className="secondary"
-                                        disabled={processing}
-                                        onClick={() => loadAnalysis('radar')}
-                                    >
-                                        {processing
-                                            ? 'Consultando…'
-                                            : 'Carregar issues para começar'}
-                                    </button>
-                                </section>
-                            )}
-                            <ComparisonCharts
-                                projects={results}
-                                healthRequested={healthRequested}
-                                radarRequested={radarRequested}
-                                section={section}
-                            />
-                            <details
-                                className="comparison-details"
-                                open={section === 'overview' ? true : undefined}
-                            >
-                                <summary>Dados detalhados e fontes</summary>
-                                <div
-                                    className="panel overflow-x-auto"
-                                    tabIndex={0}
-                                    role="region"
-                                    aria-label="Tabela de comparação de repositórios"
-                                >
-                                    <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
-                                        <caption className="sr-only">
-                                            Comparação lado a lado de evidências
-                                            públicas do GitHub
-                                        </caption>
-                                        <thead>
-                                            <tr>
-                                                <th
-                                                    scope="col"
-                                                    className="w-36 p-3"
+                                    )}
+                                    {(section === 'issues' ||
+                                        section === 'activity') &&
+                                        !healthRequested && (
+                                            <section className="panel my-5">
+                                                <h3>
+                                                    Consulta ampliada de saúde
+                                                </h3>
+                                                <p className="muted mt-2 mb-3 text-sm">
+                                                    Carregue criações,
+                                                    encerramentos e respostas de
+                                                    issues, concentração de
+                                                    commits e releases. Nenhuma
+                                                    análise ampliada ocorre até
+                                                    você solicitar.
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    className="secondary"
+                                                    disabled={processing}
+                                                    onClick={() =>
+                                                        loadAnalysis('health')
+                                                    }
                                                 >
-                                                    Evidência
-                                                </th>
-                                                {results.map((item) => (
-                                                    <th
-                                                        scope="col"
-                                                        className="p-3 align-top break-all"
-                                                        key={item.requested}
-                                                    >
-                                                        {item.evidence ? (
-                                                            <a
-                                                                className="underline underline-offset-4"
-                                                                href={source(
+                                                    {processing
+                                                        ? 'Consultando…'
+                                                        : 'Carregar análise de saúde'}
+                                                </button>
+                                            </section>
+                                        )}
+                                    {section === 'pulls' && !radarRequested && (
+                                        <section className="panel my-5">
+                                            <h3>Pull requests e respostas</h3>
+                                            <p className="muted mt-2 mb-3 text-sm">
+                                                Carregue métricas de PRs,
+                                                respostas de outras contas,
+                                                encerramentos e issues para
+                                                começar.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                className="secondary"
+                                                disabled={processing}
+                                                onClick={() =>
+                                                    loadAnalysis('radar')
+                                                }
+                                            >
+                                                {processing
+                                                    ? 'Consultando…'
+                                                    : 'Carregar análise de pull requests'}
+                                            </button>
+                                        </section>
+                                    )}
+                                    {section === 'issues' &&
+                                        !radarRequested && (
+                                            <section className="panel my-5">
+                                                <h3>Issues para começar</h3>
+                                                <p className="muted mt-2 mb-3 text-sm">
+                                                    Carregue issues abertas com
+                                                    rótulo good first issue.
+                                                    Esta consulta também obtém
+                                                    métricas de pull requests.
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    className="secondary"
+                                                    disabled={processing}
+                                                    onClick={() =>
+                                                        loadAnalysis('radar')
+                                                    }
+                                                >
+                                                    {processing
+                                                        ? 'Consultando…'
+                                                        : 'Carregar issues para começar'}
+                                                </button>
+                                            </section>
+                                        )}
+                                    <ComparisonCharts
+                                        projects={results}
+                                        healthRequested={healthRequested}
+                                        radarRequested={radarRequested}
+                                        section={section}
+                                    />
+                                    {section === 'issues' &&
+                                        radarRequested &&
+                                        results.some(
+                                            (item) => item.evidence?.radar,
+                                        ) && (
+                                            <section
+                                                className="adoption-projects"
+                                                aria-label="Issues para começar por repositório"
+                                            >
+                                                {results.map((item) =>
+                                                    item.evidence?.radar ? (
+                                                        <div
+                                                            key={item.requested}
+                                                        >
+                                                            <h3 className="mt-4 break-all">
+                                                                {item.requested}
+                                                            </h3>
+                                                            <StarterIssuesPanel
+                                                                radar={
+                                                                    item
+                                                                        .evidence
+                                                                        .radar
+                                                                }
+                                                                repoUrl={source(
                                                                     item.requested,
                                                                 )}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                            >
-                                                                {item.requested}
-                                                            </a>
-                                                        ) : (
-                                                            item.requested
-                                                        )}
-                                                        <p className="muted mt-1 font-normal">
-                                                            {item.status ===
-                                                            'unavailable'
-                                                                ? 'Não encontrado ou não público'
-                                                                : item.status ===
-                                                                    'deferred'
-                                                                  ? 'Consulta adiada'
-                                                                  : 'Fonte: GitHub'}
-                                                        </p>
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {rows.map((field) => (
-                                                <tr
-                                                    key={field.label}
-                                                    className="border-t border-current/15"
-                                                >
-                                                    <th
-                                                        scope="row"
-                                                        className="muted p-3 align-top font-medium"
-                                                    >
-                                                        {field.label}
-                                                    </th>
-                                                    {results.map((item) => (
-                                                        <td
-                                                            key={item.requested}
-                                                            className="p-3 align-top break-words"
+                                                            />
+                                                        </div>
+                                                    ) : null,
+                                                )}
+                                            </section>
+                                        )}
+                                    <details
+                                        className="comparison-details"
+                                        open={
+                                            section === 'overview'
+                                                ? true
+                                                : undefined
+                                        }
+                                    >
+                                        <summary>
+                                            Dados detalhados e fontes
+                                        </summary>
+                                        <div
+                                            className="panel overflow-x-auto"
+                                            tabIndex={0}
+                                            role="region"
+                                            aria-label="Tabela de comparação de repositórios"
+                                        >
+                                            <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
+                                                <caption className="sr-only">
+                                                    Comparação lado a lado de
+                                                    evidências públicas do
+                                                    GitHub
+                                                </caption>
+                                                <thead>
+                                                    <tr>
+                                                        <th
+                                                            scope="col"
+                                                            className="w-36 p-3"
                                                         >
-                                                            {item.evidence
-                                                                ? field.render(
-                                                                      item.evidence,
-                                                                  )
-                                                                : 'Não disponível'}
-                                                        </td>
-                                                    ))}
-                                                </tr>
-                                            ))}
-                                            <tr className="border-t border-current/15">
-                                                <th
-                                                    scope="row"
-                                                    className="muted p-3"
-                                                >
-                                                    Verificar fonte
-                                                </th>
-                                                {results.map((item) => (
-                                                    <td
-                                                        key={item.requested}
-                                                        className="p-3 align-top"
-                                                    >
-                                                        {item.evidence ? (
-                                                            <ul className="space-y-2">
-                                                                {sources.map(
-                                                                    ({
-                                                                        path,
-                                                                        label,
-                                                                    }) => (
-                                                                        <li
-                                                                            key={
-                                                                                path
-                                                                            }
-                                                                        >
-                                                                            <a
-                                                                                className="underline"
-                                                                                href={source(
-                                                                                    item.requested,
-                                                                                    path,
-                                                                                )}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                            >
-                                                                                {
-                                                                                    label
-                                                                                }
-                                                                            </a>
-                                                                        </li>
-                                                                    ),
+                                                            Evidência
+                                                        </th>
+                                                        {results.map((item) => (
+                                                            <th
+                                                                scope="col"
+                                                                className="p-3 align-top break-all"
+                                                                key={
+                                                                    item.requested
+                                                                }
+                                                            >
+                                                                {item.evidence ? (
+                                                                    <a
+                                                                        className="underline underline-offset-4"
+                                                                        href={source(
+                                                                            item.requested,
+                                                                        )}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                    >
+                                                                        {
+                                                                            item.requested
+                                                                        }
+                                                                    </a>
+                                                                ) : (
+                                                                    item.requested
                                                                 )}
-                                                            </ul>
-                                                        ) : (
-                                                            'Não disponível'
-                                                        )}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </details>
-                            {radarRequested && section === 'pulls' && (
-                                <RadarMethodology />
+                                                                <p className="muted mt-1 font-normal">
+                                                                    {item.status ===
+                                                                    'unavailable'
+                                                                        ? 'Não encontrado ou não público'
+                                                                        : item.status ===
+                                                                            'deferred'
+                                                                          ? 'Consulta adiada'
+                                                                          : 'Fonte: GitHub'}
+                                                                </p>
+                                                            </th>
+                                                        ))}
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {rows.map((field) => (
+                                                        <tr
+                                                            key={field.label}
+                                                            className="border-t border-current/15"
+                                                        >
+                                                            <th
+                                                                scope="row"
+                                                                className="muted p-3 align-top font-medium"
+                                                            >
+                                                                {field.label}
+                                                            </th>
+                                                            {results.map(
+                                                                (item) => (
+                                                                    <td
+                                                                        key={
+                                                                            item.requested
+                                                                        }
+                                                                        className="p-3 align-top break-words"
+                                                                    >
+                                                                        {item.evidence
+                                                                            ? field.render(
+                                                                                  item.evidence,
+                                                                              )
+                                                                            : 'Não disponível'}
+                                                                    </td>
+                                                                ),
+                                                            )}
+                                                        </tr>
+                                                    ))}
+                                                    <tr className="border-t border-current/15">
+                                                        <th
+                                                            scope="row"
+                                                            className="muted p-3"
+                                                        >
+                                                            Verificar fonte
+                                                        </th>
+                                                        {results.map((item) => (
+                                                            <td
+                                                                key={
+                                                                    item.requested
+                                                                }
+                                                                className="p-3 align-top"
+                                                            >
+                                                                {item.evidence ? (
+                                                                    <ul className="space-y-2">
+                                                                        {sources.map(
+                                                                            ({
+                                                                                path,
+                                                                                label,
+                                                                            }) => (
+                                                                                <li
+                                                                                    key={
+                                                                                        path
+                                                                                    }
+                                                                                >
+                                                                                    <a
+                                                                                        className="underline"
+                                                                                        href={source(
+                                                                                            item.requested,
+                                                                                            path,
+                                                                                        )}
+                                                                                        target="_blank"
+                                                                                        rel="noopener noreferrer"
+                                                                                    >
+                                                                                        {
+                                                                                            label
+                                                                                        }
+                                                                                    </a>
+                                                                                </li>
+                                                                            ),
+                                                                        )}
+                                                                    </ul>
+                                                                ) : (
+                                                                    'Não disponível'
+                                                                )}
+                                                            </td>
+                                                        ))}
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </details>
+                                    {radarRequested && section === 'pulls' && (
+                                        <RadarMethodology />
+                                    )}
+                                    {healthRequested &&
+                                        (section === 'issues' ||
+                                            section === 'activity') && (
+                                            <HealthMethodology />
+                                        )}
+                                    <p className="muted mt-4 text-sm">
+                                        Dados públicos, não classificação de
+                                        qualidade ou segurança.
+                                    </p>
+                                </>
                             )}
-                            {healthRequested &&
-                                (section === 'issues' ||
-                                    section === 'activity') && (
-                                    <HealthMethodology />
-                                )}
-                            <p className="muted mt-4 text-sm">
-                                Dados públicos, não classificação de qualidade
-                                ou segurança.
-                            </p>
                         </AnalysisTabs>
                     </>
                 ) : (
