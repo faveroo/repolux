@@ -1,6 +1,15 @@
+export type ActivityBucket = {
+    start: string;
+    end: string;
+    created: number;
+    closed: number;
+    merged: number;
+};
+
 export type ContributionRadar = {
     windowDays: number;
     observedAt: string;
+    timeline?: ActivityBucket[] | null;
     pullsObserved: number | null;
     pullsTotal: number | null;
     pullsPartial: boolean;
@@ -25,6 +34,7 @@ export type ContributionRadar = {
 export type RepositoryHealth = {
     windowDays: number;
     observedAt: string;
+    timeline?: ActivityBucket[] | null;
     issuesObserved: number | null;
     issuesRead: number | null;
     issuesCreatedRecent: number | null;

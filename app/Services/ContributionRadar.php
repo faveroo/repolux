@@ -14,6 +14,7 @@ final class ContributionRadar
     public static function calculate(array $repo, int $now): array
     {
         $cutoff = $now - 90 * 86400;
+        $timeline = new ActivityTimeline($now);
         $pulls = self::page($repo['radarPulls'] ?? null, 30);
         $totalPulls = data_get($repo, 'radarPulls.totalCount');
         $merged = $closed = $excluded = $invalid = $unanswered = $unknown = $limitedResponses = 0;
@@ -39,8 +40,10 @@ final class ContributionRadar
             if ($ended !== null && $ended >= $cutoff) {
                 if ($state === 'MERGED') {
                     $merged++;
+                    $timeline->record('merged', $ended);
                 } elseif ($state === 'CLOSED') {
                     $closed++;
+                    $timeline->record('closed', $ended);
                 }
             }
             if ($created < $cutoff) {
@@ -49,6 +52,7 @@ final class ContributionRadar
                 continue;
             }
             $eligibleRecent++;
+            $timeline->record('created', $created);
             $response = self::firstResponse($pull, $author, $created, $now);
             if ($response['seconds'] !== null) {
                 $responseHours[] = $response['seconds'] / 3600;
@@ -63,26 +67,9 @@ final class ContributionRadar
         }
 
         $endedCount = $merged + $closed;
-        $starters = self::page($repo['radarStarterIssues'] ?? null, 10);
-        $starterTotal = data_get($repo, 'radarStarterIssues.totalCount');
-        $starterIssues = [];
-        $starterAvailable = false;
-        if (($repo['hasIssuesEnabled'] ?? null) === true && $starters !== null && is_int($starterTotal) && $starterTotal >= 0) {
-            $starterAvailable = true;
-            foreach ($starters['nodes'] as $issue) {
-                $number = $issue['number'] ?? null;
-                $title = $issue['title'] ?? null;
-                if (! is_int($number) || $number < 1 || ! is_string($title) || $title === '' || ($issue['state'] ?? null) !== 'OPEN') {
-                    $starterAvailable = false;
-
-                    break;
-                }
-                $starterIssues[] = ['number' => $number, 'title' => mb_strcut($title, 0, 240, 'UTF-8')];
-            }
-            if ($starterTotal < count($starterIssues) || (! $starters['partial'] && $starterTotal !== count($starterIssues))) {
-                $starterAvailable = false;
-            }
-        }
+        $issuesEnabled = ($repo['hasIssuesEnabled'] ?? null) === true;
+        $starters = self::issueSample($repo['radarStarterIssues'] ?? null, $issuesEnabled, $now);
+        $help = self::issueSample($repo['radarHelpIssues'] ?? null, $issuesEnabled, $now);
 
         return [
             'windowDays' => 90,
@@ -103,10 +90,59 @@ final class ContributionRadar
             'responseLimited' => $limitedResponses,
             'unanswered' => $pulls === null ? null : $unanswered,
             'responseUnknown' => $pulls === null ? null : $unknown,
-            'starterTotal' => $starterAvailable ? $starterTotal : null,
-            'starterPartial' => ! $starterAvailable || $starters['partial'],
-            'starterIssues' => $starterAvailable ? $starterIssues : [],
+            'timeline' => $pulls === null || ($invalid > 0 && $invalid === count($pulls['nodes'])) ? null : $timeline->buckets(),
+            'starterTotal' => $starters['total'],
+            'starterPartial' => $starters['partial'],
+            'starterIssues' => $starters['issues'],
+            'helpTotal' => $help['total'],
+            'helpPartial' => $help['partial'],
+            'helpIssues' => $help['issues'],
         ];
+    }
+
+    /**
+     * Validate each label sample independently. Assignment and comment metadata
+     * missing from an otherwise valid issue are unknown, not zero.
+     *
+     * @return array{total: int|null, partial: bool, issues: list<array{number: int, title: string, updatedAt: string|null, assigneeCount: int|null, commentCount: int|null}>}
+     */
+    private static function issueSample(mixed $connection, bool $enabled, int $now): array
+    {
+        $unavailable = ['total' => null, 'partial' => true, 'issues' => []];
+        $page = self::page($connection, 10);
+        $total = self::nonnegativeCount(data_get($connection, 'totalCount'));
+        if (! $enabled || $page === null || $total === null) {
+            return $unavailable;
+        }
+        $issues = [];
+        $seen = [];
+        foreach ($page['nodes'] as $issue) {
+            $number = self::nonnegativeCount($issue['number'] ?? null);
+            $title = $issue['title'] ?? null;
+            if ($number === null || $number < 1 || isset($seen[$number])
+                || ! is_string($title) || trim($title) === '' || ($issue['state'] ?? null) !== 'OPEN') {
+                return $unavailable;
+            }
+            $seen[$number] = true;
+            $updated = self::date($issue['updatedAt'] ?? null);
+            $issues[] = [
+                'number' => $number,
+                'title' => mb_strcut($title, 0, 240, 'UTF-8'),
+                'updatedAt' => $updated !== null && $updated <= $now ? gmdate('Y-m-d\\TH:i:s\\Z', $updated) : null,
+                'assigneeCount' => self::nonnegativeCount(data_get($issue, 'assignees.totalCount')),
+                'commentCount' => self::nonnegativeCount(data_get($issue, 'comments.totalCount')),
+            ];
+        }
+        if ($page['partial'] ? $total <= count($issues) : $total !== count($issues)) {
+            return $unavailable;
+        }
+
+        return ['total' => $total, 'partial' => $page['partial'], 'issues' => $issues];
+    }
+
+    private static function nonnegativeCount(mixed $value): ?int
+    {
+        return is_int($value) && $value >= 0 && $value <= 9007199254740991 ? $value : null;
     }
 
     /**

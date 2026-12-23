@@ -119,15 +119,29 @@ export default function Repository() {
                         {repo.description || 'Sem descrição fornecida.'}
                     </p>
                 </div>
-                <a
-                    className="primary"
-                    href={gitUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Abrir no GitHub{' '}
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
+                <div className="flex flex-wrap gap-2">
+                    <Link
+                        className="secondary"
+                        href={
+                            '/users/' +
+                            pathSegment(repo.owner.login) +
+                            '/' +
+                            pathSegment(repo.name) +
+                            '/contributors'
+                        }
+                    >
+                        Contribuidores
+                    </Link>
+                    <a
+                        className="primary"
+                        href={gitUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Abrir no GitHub{' '}
+                        <ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+                </div>
             </header>
             <AnalysisTabs active={section} onSelect={setSection}>
                 {section === 'adoption' && (
@@ -359,11 +373,12 @@ export default function Repository() {
                             />
                         ) : (
                             <section className="panel my-5">
-                                <h2>Issues para começar</h2>
+                                <h2>Issues para contribuir</h2>
                                 <p className="muted mt-2 mb-3 text-sm">
-                                    Carregue issues abertas com o rótulo good
-                                    first issue. Esta consulta ampliada também
-                                    carrega os indicadores de pull requests.
+                                    Carregue issues abertas com os rótulos good
+                                    first issue e help wanted. Esta consulta
+                                    ampliada também carrega os indicadores de
+                                    pull requests.
                                 </p>
                                 <Link
                                     className="secondary"
@@ -371,7 +386,7 @@ export default function Repository() {
                                     preserveScroll
                                     preserveState
                                 >
-                                    Carregar issues para começar
+                                    Carregar issues para contribuir
                                 </Link>
                             </section>
                         )}
@@ -389,7 +404,8 @@ export default function Repository() {
                             <p className="muted mt-2 mb-3 text-sm">
                                 Consulte a amostra de PRs recentes, respostas de
                                 outras contas e encerramentos. A consulta é
-                                opcional e também carrega issues para começar.
+                                opcional e também carrega issues para
+                                contribuir.
                             </p>
                             <Link
                                 className="secondary"

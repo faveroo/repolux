@@ -2,12 +2,15 @@
 
 **Explore GitHub. Choose projects with evidence.**
 
-A privacy-focused explorer for public GitHub profiles and repositories built with Laravel, Inertia, React and TypeScript. No developer ranking or inferred seniority. Inspect the original sources for context.
+A privacy-focused explorer for public GitHub profiles and repositories built with Laravel, Inertia, React and TypeScript. No cross-repository developer ranking, quality score or inferred seniority. Inspect the original sources for context.
 
 [Try the hosted demo](https://repolux.onrender.com) (free hosting may take a moment to wake up).
 
-- Explore public profiles and repositories without a ranking of developers.
-- Compare up to three GitHub projects and inspect issues, pull requests, activity and releases.
+- Explore public profiles and repositories without ranking developers across projects.
+- Optional repository-local [contributor activity](docs/contributor-ranking.md): observed primary-author commit counts, with coverage and limitations.
+- Compare up to three GitHub projects and inspect issues, pull requests, observed activity over 90 days and releases.
+- Prepare an [adoption brief](docs/adoption-brief.md) with configurable requirements, evidence and a shareable link or Markdown snapshot; no universal score.
+- Discover contribution opportunities under `good first issue` and `help wanted`, with filters and source links.
 - Optional repository health and contribution analyses show sample coverage and distinguish unknown observations from zero.
 
 ## Preview

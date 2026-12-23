@@ -295,7 +295,7 @@ export default function Compare({
                       ? [
                             {
                                 path: '/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22',
-                                label: 'Issues para começar',
+                                label: 'Issues para contribuir',
                             },
                         ]
                       : []),
@@ -497,12 +497,13 @@ export default function Compare({
                                     {section === 'issues' &&
                                         !radarRequested && (
                                             <section className="panel my-5">
-                                                <h3>Issues para começar</h3>
+                                                <h3>Issues para contribuir</h3>
                                                 <p className="muted mt-2 mb-3 text-sm">
                                                     Carregue issues abertas com
-                                                    rótulo good first issue.
-                                                    Esta consulta também obtém
-                                                    métricas de pull requests.
+                                                    rótulos good first issue e
+                                                    help wanted. Esta consulta
+                                                    também obtém métricas de
+                                                    pull requests.
                                                 </p>
                                                 <button
                                                     type="button"
@@ -514,7 +515,7 @@ export default function Compare({
                                                 >
                                                     {processing
                                                         ? 'Consultando…'
-                                                        : 'Carregar issues para começar'}
+                                                        : 'Carregar issues para contribuir'}
                                                 </button>
                                             </section>
                                         )}
@@ -531,27 +532,23 @@ export default function Compare({
                                         ) && (
                                             <section
                                                 className="adoption-projects"
-                                                aria-label="Issues para começar por repositório"
+                                                aria-label="Issues para contribuir por repositório"
                                             >
                                                 {results.map((item) =>
                                                     item.evidence?.radar ? (
-                                                        <div
+                                                        <StarterIssuesPanel
                                                             key={item.requested}
-                                                        >
-                                                            <h3 className="mt-4 break-all">
-                                                                {item.requested}
-                                                            </h3>
-                                                            <StarterIssuesPanel
-                                                                radar={
-                                                                    item
-                                                                        .evidence
-                                                                        .radar
-                                                                }
-                                                                repoUrl={source(
-                                                                    item.requested,
-                                                                )}
-                                                            />
-                                                        </div>
+                                                            repositoryName={
+                                                                item.requested
+                                                            }
+                                                            radar={
+                                                                item.evidence
+                                                                    .radar
+                                                            }
+                                                            repoUrl={source(
+                                                                item.requested,
+                                                            )}
+                                                        />
                                                     ) : null,
                                                 )}
                                             </section>

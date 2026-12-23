@@ -1,7 +1,9 @@
+import { IssueTimeline, PullTimeline } from '@/components/ActivityTimeline';
 import type { AnalysisSection } from '@/components/AnalysisTabs';
 import { RadarCoverage } from '@/components/ContributionRadar';
 import { numberLabel } from '@/components/ExplorerShell';
 import { IssueCoverage } from '@/components/RepositoryHealth';
+import { timelineScale } from '@/lib/activity-timeline';
 import {
     barPercent,
     comparisonScale,
@@ -261,13 +263,24 @@ export function ComparisonCharts({
     section: AnalysisSection;
 }) {
     if (
-        section === 'overview' ||
+        (section !== 'issues' &&
+            section !== 'pulls' &&
+            section !== 'activity') ||
         (!healthRequested && !radarRequested) ||
         (section === 'activity' && !healthRequested) ||
         (section === 'pulls' && !radarRequested)
     ) {
         return null;
     }
+
+    const issueMaximum = timelineScale(
+        projects.map((project) => health(project)?.timeline),
+        'issues',
+    );
+    const pullMaximum = timelineScale(
+        projects.map((project) => radar(project)?.timeline),
+        'pulls',
+    );
 
     return (
         <section
@@ -317,6 +330,17 @@ export function ComparisonCharts({
             </div>
             {section === 'issues' && healthRequested && (
                 <div className="comparison-chart-grid">
+                    <section className="comparison-chart comparison-chart-wide">
+                        <h3>Fluxo de issues ao longo do tempo</h3>
+                        {projects.map((project) => (
+                            <IssueTimeline
+                                key={project.requested}
+                                health={health(project)}
+                                maximum={issueMaximum}
+                                title={project.requested}
+                            />
+                        ))}
+                    </section>
                     <IssueChart projects={projects} />
                     <MetricChart
                         title="Tempo mediano até conclusão"
@@ -404,6 +428,17 @@ export function ComparisonCharts({
             )}
             {section === 'pulls' && radarRequested && (
                 <div className="comparison-chart-grid">
+                    <section className="comparison-chart comparison-chart-wide">
+                        <h3>Fluxo de pull requests ao longo do tempo</h3>
+                        {projects.map((project) => (
+                            <PullTimeline
+                                key={project.requested}
+                                radar={radar(project)}
+                                maximum={pullMaximum}
+                                title={project.requested}
+                            />
+                        ))}
+                    </section>
                     <section className="comparison-chart comparison-chart-wide">
                         <h3>Quais PRs entraram na análise?</h3>
                         <p className="muted comparison-explanation">
